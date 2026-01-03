@@ -17,8 +17,9 @@ if (!function_exists('conectarDB')) {
 
 // Verificar si el usuario está logueado
 if (!isset($_SESSION['usuario_id'])) {
-    // Si es una petición AJAX, devolver JSON con error de sesión
-    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
+    // Si es una petición AJAX o GET con action, devolver JSON con error de sesión
+    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest' 
+        || ($_SERVER['REQUEST_METHOD'] == 'GET' && isset($_GET['action']))) {
         header('Content-Type: application/json');
         echo json_encode([
             'success' => false, 
@@ -637,6 +638,84 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             echo json_encode([
                 'success' => false,
                 'message' => 'Error al crear múltiples visitas: ' . $e->getMessage()
+            ]);
+        }
+        exit();
+    }
+}
+
+// Manejar peticiones GET
+if ($_SERVER['REQUEST_METHOD'] == 'GET') {
+    $action = $_GET['action'] ?? '';
+    
+    if ($action == 'obtener_cultos') {
+        // Limpiar cualquier salida previa y desactivar output buffering
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+        header('Content-Type: application/json');
+        header('Cache-Control: no-cache, must-revalidate');
+        
+        try {
+            $pdo = conectarDB();
+            
+            // Obtener parámetros de filtro y limpiar
+            $filtro_fecha_desde = trim($_GET['filtro_fecha_desde'] ?? '');
+            $filtro_fecha_hasta = trim($_GET['filtro_fecha_hasta'] ?? '');
+            $filtro_tipo = trim($_GET['filtro_tipo'] ?? '');
+            
+            // Si las fechas están vacías, establecer valores por defecto
+            if (empty($filtro_fecha_desde)) {
+                $filtro_fecha_desde = date('Y-m-d', strtotime('-1 month'));
+            }
+            if (empty($filtro_fecha_hasta)) {
+                $filtro_fecha_hasta = date('Y-m-d');
+            }
+            
+            // Construir consulta con filtros
+            $sql = "SELECT c.*, 
+                    (COUNT(DISTINCT a.PERSONA_ID) + COUNT(DISTINCT av.VISITA_ID)) as asistentes 
+                    FROM cultos c 
+                    LEFT JOIN asistencias a ON c.ID = a.CULTO_ID 
+                    LEFT JOIN asistencias_visitas av ON c.ID = av.CULTO_ID";
+            
+            $where = [];
+            $params = [];
+            
+            // SIEMPRE aplicar filtros de fecha (ya tienen valores por defecto si estaban vacíos)
+            $where[] = "c.FECHA >= ?";
+            $params[] = $filtro_fecha_desde;
+            
+            $where[] = "c.FECHA <= ?";
+            $params[] = $filtro_fecha_hasta;
+            
+            if (!empty($filtro_tipo)) {
+                $where[] = "c.TIPO_CULTO = ?";
+                $params[] = $filtro_tipo;
+            }
+            
+            // SIEMPRE hay condiciones WHERE porque siempre aplicamos filtros de fecha
+            $sql .= " WHERE " . implode(" AND ", $where);
+            
+            $sql .= " GROUP BY c.ID ORDER BY c.FECHA DESC, c.FECHA_CREACION DESC";
+            
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            $cultos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Obtener tipos de culto únicos para el filtro
+            $stmtTipos = $pdo->query("SELECT DISTINCT TIPO_CULTO FROM cultos WHERE TIPO_CULTO IS NOT NULL AND TIPO_CULTO != '' ORDER BY TIPO_CULTO");
+            $tipos = $stmtTipos->fetchAll(PDO::FETCH_COLUMN);
+            
+            echo json_encode([
+                'success' => true,
+                'cultos' => $cultos,
+                'tipos' => $tipos
+            ]);
+        } catch (PDOException $e) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'Error al obtener los cultos: ' . $e->getMessage()
             ]);
         }
         exit();

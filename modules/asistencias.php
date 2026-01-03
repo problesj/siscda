@@ -207,6 +207,25 @@ html body .table-responsive .table-asistencias tbody tr[data-debug*="Color: #fff
     opacity: 0.6 !important;
 }
 
+/* Estilos para columna de información del culto en móviles */
+.culto-info-mobile-header {
+    display: none !important;
+}
+
+.culto-info-mobile-cell {
+    display: none !important;
+}
+
+@media (max-width: 767.98px) {
+    .culto-info-mobile-header {
+        display: table-cell !important;
+    }
+    
+    .culto-info-mobile-cell {
+        display: table-cell !important;
+    }
+}
+
 /* Estilos específicos para móviles */
 @media (max-width: 767.98px) {
     .pagination {
@@ -1898,7 +1917,51 @@ if (isset($_SESSION['error'])) {
             </form>
         </div>
     </div>
-<?php else: ?>
+<?php else: 
+    // Calcular fechas por defecto para los filtros
+    $fechaHasta = date('Y-m-d'); // Fecha actual
+    $fechaDesde = date('Y-m-d', strtotime('-1 month')); // Un mes atrás
+?>
+    <!-- Controles de búsqueda y filtros -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                    <div class="mb-3">
+                        <label for="filtroFechaDesde" class="form-label">Fecha Desde</label>
+                        <input type="date" class="form-control" id="filtroFechaDesde" value="<?php echo htmlspecialchars($fechaDesde); ?>" onchange="aplicarFiltros()">
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                    <div class="mb-3">
+                        <label for="filtroFechaHasta" class="form-label">Fecha Hasta</label>
+                        <input type="date" class="form-control" id="filtroFechaHasta" value="<?php echo htmlspecialchars($fechaHasta); ?>" onchange="aplicarFiltros()">
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                    <div class="mb-3">
+                        <label for="filtroTipoCulto" class="form-label">Tipo de Culto</label>
+                        <select class="form-select" id="filtroTipoCulto" onchange="aplicarFiltros()">
+                            <option value="">Todos los tipos</option>
+                            <!-- Se llenará dinámicamente -->
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                    <div class="mb-3">
+                        <label class="form-label d-block">&nbsp;</label>
+                        <button class="btn btn-outline-danger w-100" type="button" onclick="limpiarFiltros()" title="Limpiar filtros">
+                            <i class="fas fa-times"></i> Limpiar
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div id="estadoFiltros" class="alert alert-info d-none" role="alert">
+                <i class="fas fa-filter"></i> <span id="textoFiltros"></span>
+            </div>
+        </div>
+    </div>
+
     <!-- Lista de Cultos para Seleccionar -->
     <div class="card shadow mb-4">
         <div class="card-header py-3">
@@ -1906,7 +1969,7 @@ if (isset($_SESSION['error'])) {
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered table-sm" width="100%" cellspacing="0">
+                <table class="table table-bordered table-sm" width="100%" cellspacing="0" id="tablaCultosAsistencias">
                     <thead>
                         <tr>
                             <th class="d-none d-md-table-cell">Fecha</th>
@@ -1914,66 +1977,22 @@ if (isset($_SESSION['error'])) {
                             <th class="d-none d-md-table-cell">Tipo</th>
                             <th class="d-none d-md-table-cell">Descripción</th>
                             <th class="d-none d-md-table-cell">Asistentes</th>
-                            <th class="culto-info-mobile">Información del Culto</th>
+                            <th class="culto-info-mobile-header">Información del Culto</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <?php
-                        try {
-                            $pdo = conectarDB();
-                            $stmt = $pdo->query("SELECT c.*, 
-                                               (COUNT(DISTINCT a.PERSONA_ID) + COUNT(DISTINCT av.VISITA_ID)) as asistentes 
-                                               FROM cultos c 
-                                               LEFT JOIN asistencias a ON c.ID = a.CULTO_ID 
-                                               LEFT JOIN asistencias_visitas av ON c.ID = av.CULTO_ID 
-                                               GROUP BY c.ID 
-                                               ORDER BY c.FECHA DESC, c.FECHA_CREACION DESC");
-                            while ($row = $stmt->fetch()) {
-                                echo "<tr>";
-                                
-                                // Columnas para pantallas grandes (desktop)
-                                echo "<td class='d-none d-md-table-cell'>" . date('d/m/Y', strtotime($row['FECHA'])) . "</td>";
-                                echo "<td class='d-none d-md-table-cell'>" . ($row['FECHA_CREACION'] ? date('H:i', strtotime($row['FECHA_CREACION'])) : '-') . "</td>";
-                                echo "<td class='d-none d-md-table-cell'>" . $row['TIPO_CULTO'] . "</td>";
-                                echo "<td class='d-none d-md-table-cell'>" . ($row['OBSERVACIONES'] ?? '-') . "</td>";
-                                echo "<td class='d-none d-md-table-cell'>" . $row['asistentes'] . "</td>";
-                                
-                                // Columna móvil que combina la información del culto
-                                echo "<td class='culto-info-mobile'>
-                                        <div class='culto-tipo'>" . $row['TIPO_CULTO'] . "</div>
-                                        <div class='culto-fecha'>
-                                            <i class='fas fa-calendar me-1'></i>" . date('d/m/Y', strtotime($row['FECHA'])) . "
-                                        </div>
-                                        <div class='culto-hora'>
-                                            <i class='fas fa-clock me-1'></i>" . ($row['FECHA_CREACION'] ? date('H:i', strtotime($row['FECHA_CREACION'])) : '--') . "
-                                        </div>
-                                        <div class='culto-asistentes'>
-                                            <i class='fas fa-users me-1'></i>" . $row['asistentes'] . " asistentes
-                                        </div>
-                                      </td>";
-                                
-                                // Botones de acción
-                                echo "<td>
-                                        <div class='d-grid gap-1 d-md-block'>
-                                            <a href='?culto_id=" . $row['ID'] . "' class='btn btn-sm btn-success w-100 w-md-auto' title='Tomar Asistencia'>
-                                                <i class='fas fa-clipboard-check'></i> <span class='d-none d-sm-inline'>Tomar Asistencia</span>
-                                            </a>
-                                            <button onclick='verAsistentesCulto(" . $row['ID'] . ", \"" . addslashes($row['TIPO_CULTO']) . "\", \"" . date('d/m/Y', strtotime($row['FECHA'])) . "\")' class='btn btn-sm btn-info w-100 w-md-auto mt-1 mt-md-0' title='Ver Asistentes'>
-                                                <i class='fas fa-eye'></i> <span class='d-none d-sm-inline'>Ver</span>
-                                            </button>
-                                        </div>
-                                      </td>";
-                                
-                                echo "</tr>";
-                            }
-                        } catch (PDOException $e) {
-                            echo "<tr><td colspan='7'>Error al cargar cultos: " . $e->getMessage() . "</td></tr>";
-                        }
-                        ?>
+                    <tbody id="tbodyCultosAsistencias">
+                        <!-- Se llenará dinámicamente con JavaScript -->
                     </tbody>
                 </table>
             </div>
+            
+            <!-- Paginación -->
+            <nav aria-label="Paginación de cultos">
+                <ul class="pagination justify-content-center" id="paginacionCultosAsistencias">
+                    <!-- Se generará dinámicamente -->
+                </ul>
+            </nav>
         </div>
     </div>
 <?php endif; ?>
@@ -3617,5 +3636,312 @@ SwalUtils.showError('<?php echo addslashes($errorMessage); ?>');
     color: #495057;
 }
 </style>
+
+<script>
+// Variables globales para paginación y filtros de cultos
+let datosCultosAsistencias = [];
+let datosFiltradosAsistencias = [];
+let paginaActualAsistencias = 1;
+const elementosPorPaginaAsistencias = 10;
+let tiposCultoAsistencias = [];
+
+// Función para cargar cultos
+function cargarCultosAsistencias() {
+    const inputDesde = document.getElementById('filtroFechaDesde');
+    const inputHasta = document.getElementById('filtroFechaHasta');
+    const selectTipo = document.getElementById('filtroTipoCulto');
+    
+    if (!inputDesde || !inputHasta || !selectTipo) {
+        return; // Los filtros no existen, probablemente estamos en la vista de un culto específico
+    }
+    
+    // Obtener valores de los campos
+    let filtroFechaDesde = inputDesde ? (inputDesde.value || '').trim() : '';
+    let filtroFechaHasta = inputHasta ? (inputHasta.value || '').trim() : '';
+    const filtroTipo = selectTipo ? selectTipo.value : '';
+    
+    // Si las fechas están vacías, establecer valores por defecto
+    if (!filtroFechaDesde) {
+        const fechaDesde = new Date();
+        fechaDesde.setMonth(fechaDesde.getMonth() - 1);
+        filtroFechaDesde = fechaDesde.toISOString().split('T')[0];
+        if (inputDesde) {
+            inputDesde.value = filtroFechaDesde;
+        }
+    }
+    
+    if (!filtroFechaHasta) {
+        const fechaHasta = new Date();
+        filtroFechaHasta = fechaHasta.toISOString().split('T')[0];
+        if (inputHasta) {
+            inputHasta.value = filtroFechaHasta;
+        }
+    }
+    
+    // Construir URL con los filtros
+    let url = 'asistencias_actions.php?action=obtener_cultos';
+    url += '&filtro_fecha_desde=' + encodeURIComponent(filtroFechaDesde);
+    url += '&filtro_fecha_hasta=' + encodeURIComponent(filtroFechaHasta);
+    
+    if (filtroTipo) {
+        url += '&filtro_tipo=' + encodeURIComponent(filtroTipo);
+    }
+    
+    // Mostrar loading en la tabla
+    const tbody = document.getElementById('tbodyCultosAsistencias');
+    if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center"><div class="spinner-border spinner-border-sm" role="status"></div> Cargando...</td></tr>';
+    }
+    
+    fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Error en la respuesta del servidor: ' + response.status);
+            }
+            return response.text().then(text => {
+                try {
+                    return JSON.parse(text);
+                } catch (e) {
+                    console.error('Error al parsear JSON:', text);
+                    throw new Error('Respuesta inválida del servidor: ' + text.substring(0, 100));
+                }
+            });
+        })
+        .then(data => {
+            if (data.success) {
+                datosCultosAsistencias = data.cultos || [];
+                tiposCultoAsistencias = data.tipos || [];
+                datosFiltradosAsistencias = [...datosCultosAsistencias];
+                llenarSelectTiposAsistencias();
+                paginaActualAsistencias = 1;
+                mostrarCultosAsistencias();
+            } else {
+                console.error('Error del servidor:', data);
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Error al cargar los cultos: ' + (data.message || 'Error desconocido') + '</td></tr>';
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error al cargar cultos:', error);
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Error al cargar los cultos</td></tr>';
+            }
+        });
+}
+
+// Función para llenar el selector de tipos de culto
+function llenarSelectTiposAsistencias() {
+    const select = document.getElementById('filtroTipoCulto');
+    if (!select) return;
+    
+    const valorActual = select.value;
+    select.innerHTML = '<option value="">Todos los tipos</option>';
+    
+    tiposCultoAsistencias.forEach(tipo => {
+        const option = document.createElement('option');
+        option.value = tipo;
+        option.textContent = tipo;
+        if (tipo === valorActual) {
+            option.selected = true;
+        }
+        select.appendChild(option);
+    });
+}
+
+// Función para aplicar filtros
+function aplicarFiltros() {
+    paginaActualAsistencias = 1;
+    cargarCultosAsistencias();
+}
+
+// Función para limpiar filtros
+function limpiarFiltros() {
+    const fechaHasta = new Date();
+    const fechaDesde = new Date();
+    fechaDesde.setMonth(fechaDesde.getMonth() - 1);
+    
+    const fechaDesdeStr = fechaDesde.toISOString().split('T')[0];
+    const fechaHastaStr = fechaHasta.toISOString().split('T')[0];
+    
+    document.getElementById('filtroFechaDesde').value = fechaDesdeStr;
+    document.getElementById('filtroFechaHasta').value = fechaHastaStr;
+    document.getElementById('filtroTipoCulto').value = '';
+    aplicarFiltros();
+}
+
+// Función para mostrar cultos
+function mostrarCultosAsistencias() {
+    const tbody = document.getElementById('tbodyCultosAsistencias');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    const inicio = (paginaActualAsistencias - 1) * elementosPorPaginaAsistencias;
+    const fin = inicio + elementosPorPaginaAsistencias;
+    const cultosPagina = datosFiltradosAsistencias.slice(inicio, fin);
+    
+    if (cultosPagina.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center">No hay cultos registrados</td></tr>';
+        document.getElementById('paginacionCultosAsistencias').innerHTML = '';
+        return;
+    }
+    
+    cultosPagina.forEach(culto => {
+        const row = document.createElement('tr');
+        const fechaFormateada = new Date(culto.FECHA + 'T00:00:00').toLocaleDateString('es-CL');
+        const fechaCreacion = culto.FECHA_CREACION ? new Date(culto.FECHA_CREACION).toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit'}) : '-';
+        const observaciones = culto.OBSERVACIONES || '-';
+        const asistentes = culto.asistentes || 0;
+        
+        row.innerHTML = `
+            <td class="d-none d-md-table-cell">${fechaFormateada}</td>
+            <td class="d-none d-md-table-cell">${fechaCreacion}</td>
+            <td class="d-none d-md-table-cell">${culto.TIPO_CULTO}</td>
+            <td class="d-none d-md-table-cell">${observaciones}</td>
+            <td class="d-none d-md-table-cell">${asistentes}</td>
+            <td class="culto-info-mobile-cell">
+                <div class="culto-tipo">${culto.TIPO_CULTO}</div>
+                <div class="culto-fecha">
+                    <i class="fas fa-calendar me-1"></i>${fechaFormateada}
+                </div>
+                <div class="culto-hora">
+                    <i class="fas fa-clock me-1"></i>${fechaCreacion}
+                </div>
+                <div class="culto-asistentes">
+                    <i class="fas fa-users me-1"></i>${asistentes} asistentes
+                </div>
+            </td>
+            <td>
+                <div class="d-grid gap-1 d-md-block">
+                    <a href="?culto_id=${culto.ID}" class="btn btn-sm btn-success w-100 w-md-auto" title="Tomar Asistencia">
+                        <i class="fas fa-clipboard-check"></i> <span class="d-none d-sm-inline">Tomar Asistencia</span>
+                    </a>
+                    <button onclick="verAsistentesCulto(${culto.ID}, '${culto.TIPO_CULTO.replace(/'/g, "\\'")}', '${fechaFormateada}')" class="btn btn-sm btn-info w-100 w-md-auto mt-1 mt-md-0" title="Ver Asistentes">
+                        <i class="fas fa-eye"></i> <span class="d-none d-sm-inline">Ver</span>
+                    </button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+    
+    // Actualizar paginación
+    actualizarPaginacionAsistencias();
+    
+    // Actualizar estado de filtros
+    actualizarEstadoFiltrosAsistencias();
+}
+
+// Función para actualizar paginación
+function actualizarPaginacionAsistencias() {
+    const totalPaginas = Math.ceil(datosFiltradosAsistencias.length / elementosPorPaginaAsistencias);
+    const paginacion = document.getElementById('paginacionCultosAsistencias');
+    
+    if (!paginacion) return;
+    
+    if (totalPaginas <= 1) {
+        paginacion.innerHTML = '';
+        return;
+    }
+    
+    let html = '';
+    
+    // Botón anterior
+    html += `<li class="page-item ${paginaActualAsistencias === 1 ? 'disabled' : ''}">
+        <a class="page-link" href="#" onclick="cambiarPaginaAsistencias(${paginaActualAsistencias - 1}); return false;">Anterior</a>
+    </li>`;
+    
+    // Números de página
+    for (let i = 1; i <= totalPaginas; i++) {
+        if (i === 1 || i === totalPaginas || (i >= paginaActualAsistencias - 2 && i <= paginaActualAsistencias + 2)) {
+            html += `<li class="page-item ${i === paginaActualAsistencias ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="cambiarPaginaAsistencias(${i}); return false;">${i}</a>
+            </li>`;
+        } else if (i === paginaActualAsistencias - 3 || i === paginaActualAsistencias + 3) {
+            html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+        }
+    }
+    
+    // Botón siguiente
+    html += `<li class="page-item ${paginaActualAsistencias === totalPaginas ? 'disabled' : ''}">
+        <a class="page-link" href="#" onclick="cambiarPaginaAsistencias(${paginaActualAsistencias + 1}); return false;">Siguiente</a>
+    </li>`;
+    
+    paginacion.innerHTML = html;
+}
+
+// Función para cambiar página
+function cambiarPaginaAsistencias(pagina) {
+    if (pagina < 1) return;
+    const totalPaginas = Math.ceil(datosFiltradosAsistencias.length / elementosPorPaginaAsistencias);
+    if (pagina > totalPaginas) return;
+    
+    paginaActualAsistencias = pagina;
+    mostrarCultosAsistencias();
+}
+
+// Función para actualizar estado de filtros
+function actualizarEstadoFiltrosAsistencias() {
+    const filtroFechaDesde = document.getElementById('filtroFechaDesde')?.value || '';
+    const filtroFechaHasta = document.getElementById('filtroFechaHasta')?.value || '';
+    const filtroTipo = document.getElementById('filtroTipoCulto')?.value || '';
+    const estadoFiltros = document.getElementById('estadoFiltros');
+    const textoFiltros = document.getElementById('textoFiltros');
+    
+    if (!estadoFiltros || !textoFiltros) return;
+    
+    const filtrosActivos = [];
+    if (filtroFechaDesde || filtroFechaHasta) {
+        const rangoFecha = [];
+        if (filtroFechaDesde) {
+            rangoFecha.push(`Desde: ${filtroFechaDesde}`);
+        }
+        if (filtroFechaHasta) {
+            rangoFecha.push(`Hasta: ${filtroFechaHasta}`);
+        }
+        filtrosActivos.push(rangoFecha.join(' - '));
+    }
+    if (filtroTipo) {
+        filtrosActivos.push(`Tipo: ${filtroTipo}`);
+    }
+    
+    if (filtrosActivos.length > 0) {
+        estadoFiltros.classList.remove('d-none');
+        textoFiltros.textContent = filtrosActivos.join(' | ') + ` (${datosFiltradosAsistencias.length} resultado${datosFiltradosAsistencias.length !== 1 ? 's' : ''})`;
+    } else {
+        estadoFiltros.classList.add('d-none');
+    }
+}
+
+// Cargar cultos al iniciar (solo si estamos en la vista de listado)
+document.addEventListener('DOMContentLoaded', function() {
+    const inputDesde = document.getElementById('filtroFechaDesde');
+    const inputHasta = document.getElementById('filtroFechaHasta');
+    
+    if (inputDesde && inputHasta) {
+        // Verificar y establecer valores por defecto si es necesario
+        if (inputDesde) {
+            const valorDesde = inputDesde.value || inputDesde.getAttribute('value') || '';
+            if (!valorDesde || valorDesde.trim() === '') {
+                const fechaDesde = new Date();
+                fechaDesde.setMonth(fechaDesde.getMonth() - 1);
+                inputDesde.value = fechaDesde.toISOString().split('T')[0];
+            }
+        }
+        
+        if (inputHasta) {
+            const valorHasta = inputHasta.value || inputHasta.getAttribute('value') || '';
+            if (!valorHasta || valorHasta.trim() === '') {
+                const fechaHasta = new Date();
+                inputHasta.value = fechaHasta.toISOString().split('T')[0];
+            }
+        }
+        
+        // Cargar cultos inmediatamente
+        cargarCultosAsistencias();
+    }
+});
+</script>
 
 <?php include '../includes/footer.php'; ?>
