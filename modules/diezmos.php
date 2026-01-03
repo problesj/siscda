@@ -154,7 +154,10 @@ const puedeCambiarEstado = <?php echo ($esAdmin || $esAdministrador) ? 'true' : 
                             <label class="form-label"><strong>Sobre:</strong> <span id="pagosSobreNombre"></span></label>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label"><strong>Año:</strong> <span id="pagosAnhoDisplay"></span></label>
+                            <label for="selectAnho" class="form-label"><strong>Año:</strong></label>
+                            <select class="form-select" id="selectAnho" name="anho" onchange="cambiarAnhoPagos()">
+                                <!-- Se llenará dinámicamente -->
+                            </select>
                         </div>
                     </div>
                     
@@ -565,8 +568,24 @@ document.getElementById('formSobre').addEventListener('submit', function(e) {
 // Función para registrar pagos
 function registrarPagos(id) {
     const anhoActual = new Date().getFullYear();
+    const anhoAnterior = anhoActual - 1;
+    const anhoSiguiente = anhoActual + 1;
     
-    fetch(`diezmos_actions.php?action=obtener_detalle&id=${id}`)
+    // Generar opciones del selector de año
+    const selectAnho = document.getElementById('selectAnho');
+    selectAnho.innerHTML = `
+        <option value="${anhoAnterior}">${anhoAnterior}</option>
+        <option value="${anhoActual}" selected>${anhoActual}</option>
+        <option value="${anhoSiguiente}">${anhoSiguiente}</option>
+    `;
+    
+    // Cargar datos del sobre y pagos del año actual
+    cargarDatosPagos(id, anhoActual);
+}
+
+// Función para cargar datos de pagos de un año específico
+function cargarDatosPagos(id, anho) {
+    fetch(`diezmos_actions.php?action=obtener_detalle&id=${id}&anho=${anho}`)
         .then(response => {
             if (!response.ok) {
                 throw new Error(`Error HTTP: ${response.status}`);
@@ -583,9 +602,14 @@ function registrarPagos(id) {
         .then(data => {
             if (data.success) {
                 document.getElementById('pagosSobreId').value = id;
-                document.getElementById('pagosAnho').value = anhoActual;
+                document.getElementById('pagosAnho').value = anho;
                 document.getElementById('pagosSobreNombre').textContent = data.sobre.sobre;
-                document.getElementById('pagosAnhoDisplay').textContent = anhoActual;
+                
+                // Actualizar el valor del selector de año
+                const selectAnho = document.getElementById('selectAnho');
+                if (selectAnho) {
+                    selectAnho.value = anho;
+                }
                 
                 const estadoActivo = parseInt(data.sobre.estado_sobre) === 1;
                 const alerta = document.getElementById('alertaEstadoSobre');
@@ -635,8 +659,12 @@ function registrarPagos(id) {
                 document.getElementById('tablaPagosMensuales').innerHTML = html;
                 calcularTotalAnual();
                 
-                const modal = new bootstrap.Modal(document.getElementById('modalPagos'));
-                modal.show();
+                // Mostrar modal si no está visible
+                const modalElement = document.getElementById('modalPagos');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (!modal) {
+                    new bootstrap.Modal(modalElement).show();
+                }
             } else {
                 Swal.fire('Error', data.message || 'Error al cargar el sobre', 'error');
             }
@@ -645,6 +673,17 @@ function registrarPagos(id) {
             console.error('Error:', error);
             Swal.fire('Error', 'Error al cargar el sobre: ' + error.message, 'error');
         });
+}
+
+// Función para cambiar el año de los pagos
+function cambiarAnhoPagos() {
+    const selectAnho = document.getElementById('selectAnho');
+    const anho = parseInt(selectAnho.value);
+    const id = document.getElementById('pagosSobreId').value;
+    
+    if (id && anho) {
+        cargarDatosPagos(id, anho);
+    }
 }
 
 // Función para calcular total anual
@@ -697,7 +736,13 @@ document.getElementById('formPagos').addEventListener('submit', function(e) {
 function verDetalleSobre(id) {
     const anhoActual = new Date().getFullYear();
     
-    fetch(`diezmos_actions.php?action=obtener_detalle&id=${id}`)
+    // Cargar datos del sobre y pagos del año actual
+    cargarDetalleSobre(id, anhoActual);
+}
+
+// Función para cargar detalles del sobre con un año específico
+function cargarDetalleSobre(id, anho) {
+    fetch(`diezmos_actions.php?action=obtener_detalle&id=${id}&anho=${anho}`)
         .then(response => {
             if (!response.ok) {
                 throw new Error(`Error HTTP: ${response.status}`);
@@ -764,6 +809,11 @@ function verDetalleSobre(id) {
                     listaPersonas = '<li class="text-muted">No hay personas vinculadas</li>';
                 }
                 
+                // Generar opciones del selector de año
+                const anhoActual = new Date().getFullYear();
+                const anhoAnterior = anhoActual - 1;
+                const anhoSiguiente = anhoActual + 1;
+                
                 const html = `
                     <div class="row mb-3">
                         <div class="col-md-6">
@@ -789,7 +839,16 @@ function verDetalleSobre(id) {
                         </ul>
                     </div>
                     <hr>
-                    <h6 class="mb-3">Pagos del Año ${anhoActual}</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="selectAnhoDetalle" class="form-label"><strong>Año:</strong></label>
+                            <select class="form-select" id="selectAnhoDetalle" onchange="cambiarAnhoDetalle(${id})">
+                                <option value="${anhoAnterior}" ${anho === anhoAnterior ? 'selected' : ''}>${anhoAnterior}</option>
+                                <option value="${anhoActual}" ${anho === anhoActual ? 'selected' : ''}>${anhoActual}</option>
+                                <option value="${anhoSiguiente}" ${anho === anhoSiguiente ? 'selected' : ''}>${anhoSiguiente}</option>
+                            </select>
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover">
                             <thead class="table-light">
@@ -815,8 +874,12 @@ function verDetalleSobre(id) {
                 
                 document.getElementById('contenidoDetalleSobre').innerHTML = html;
                 
-                const modal = new bootstrap.Modal(document.getElementById('modalVerSobre'));
-                modal.show();
+                // Mostrar modal si no está visible
+                const modalElement = document.getElementById('modalVerSobre');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (!modal) {
+                    new bootstrap.Modal(modalElement).show();
+                }
             } else {
                 Swal.fire('Error', data.message || 'Error al cargar el sobre', 'error');
             }
@@ -825,6 +888,16 @@ function verDetalleSobre(id) {
             console.error('Error:', error);
             Swal.fire('Error', 'Error al cargar el sobre: ' + error.message, 'error');
         });
+}
+
+// Función para cambiar el año en los detalles
+function cambiarAnhoDetalle(id) {
+    const selectAnho = document.getElementById('selectAnhoDetalle');
+    const anho = parseInt(selectAnho.value);
+    
+    if (id && anho) {
+        cargarDetalleSobre(id, anho);
+    }
 }
 
 // Función para cambiar estado del sobre

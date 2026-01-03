@@ -96,8 +96,8 @@ try {
             $stmt->execute([$id]);
             $personas = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
-            // Obtener pagos del año actual
-            $anhoActual = date('Y');
+            // Obtener pagos del año especificado (o año actual si no se proporciona)
+            $anho = isset($_GET['anho']) ? intval($_GET['anho']) : (isset($_POST['anho']) ? intval($_POST['anho']) : date('Y'));
             $stmt = $pdo->prepare("
                 SELECT 
                     id,
@@ -117,7 +117,7 @@ try {
                 FROM pagos_diezmos
                 WHERE id_sobre_diezmo = ? AND anho = ?
             ");
-            $stmt->execute([$id, $anhoActual]);
+            $stmt->execute([$id, $anho]);
             $pagos = $stmt->fetch(PDO::FETCH_ASSOC);
             
             // Si no hay pagos, devolver un objeto vacío

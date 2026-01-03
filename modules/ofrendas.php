@@ -235,6 +235,9 @@ const puedeCambiarEstado = <?php echo ($esAdmin || $esAdministrador) ? 'true' : 
                 </div>
             </div>
             <div class="modal-footer">
+                <button type="button" class="btn btn-success" id="btnEnviarCorreoDetalle" onclick="enviarCorreoDesdeDetalle()" style="display: none;">
+                    <i class="fas fa-envelope"></i> Enviar por Correo
+                </button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
@@ -406,6 +409,9 @@ function mostrarOfrendas() {
                 <button class="btn btn-sm btn-info me-1" onclick="verDetalleOfrenda(${ofrenda.id})" title="Ver detalles">
                     <i class="fas fa-eye"></i>
                 </button>
+                <button class="btn btn-sm btn-success me-1" onclick="enviarCorreoOfrenda(${ofrenda.id})" title="Enviar por correo">
+                    <i class="fas fa-envelope"></i>
+                </button>
                 ${puedeEditar ? `
                 <button class="btn btn-sm btn-primary me-1" onclick="editarOfrenda(${ofrenda.id})" title="Editar">
                     <i class="fas fa-edit"></i>
@@ -475,6 +481,13 @@ function irAPagina(pagina) {
 function verDetalleOfrenda(id) {
     const modal = new bootstrap.Modal(document.getElementById('modalVerOfrenda'));
     const contenido = document.getElementById('contenidoDetalleOfrenda');
+    
+    // Guardar el ID de la ofrenda en el botón para poder usarlo después
+    const btnEnviarCorreo = document.getElementById('btnEnviarCorreoDetalle');
+    if (btnEnviarCorreo) {
+        btnEnviarCorreo.setAttribute('data-ofrenda-id', id);
+        btnEnviarCorreo.style.display = 'none'; // Ocultar hasta que se carguen los detalles
+    }
     
     // Mostrar spinner mientras carga
     contenido.innerHTML = `
@@ -610,12 +623,21 @@ function verDetalleOfrenda(id) {
             }
             
             contenido.innerHTML = html;
+            
+            // Mostrar el botón de envío de correo después de cargar los detalles
+            if (btnEnviarCorreo) {
+                btnEnviarCorreo.style.display = 'inline-block';
+            }
         } else {
             contenido.innerHTML = `
                 <div class="alert alert-danger">
                     <i class="fas fa-exclamation-triangle"></i> ${data.message || 'Error al cargar los detalles'}
                 </div>
             `;
+            // Ocultar el botón si hay error
+            if (btnEnviarCorreo) {
+                btnEnviarCorreo.style.display = 'none';
+            }
         }
     })
     .catch(error => {
@@ -625,6 +647,73 @@ function verDetalleOfrenda(id) {
                 <i class="fas fa-exclamation-triangle"></i> Error al cargar los detalles de la ofrenda
             </div>
         `;
+        // Ocultar el botón si hay error
+        const btnEnviarCorreo = document.getElementById('btnEnviarCorreoDetalle');
+        if (btnEnviarCorreo) {
+            btnEnviarCorreo.style.display = 'none';
+        }
+    });
+}
+
+// Función para enviar correo desde el modal de detalles
+function enviarCorreoDesdeDetalle() {
+    const btnEnviarCorreo = document.getElementById('btnEnviarCorreoDetalle');
+    if (btnEnviarCorreo) {
+        const id = btnEnviarCorreo.getAttribute('data-ofrenda-id');
+        if (id) {
+            enviarCorreoOfrenda(parseInt(id));
+        }
+    }
+}
+
+// Función para enviar correo de ofrenda
+function enviarCorreoOfrenda(id) {
+    Swal.fire({
+        title: 'Enviar correo',
+        text: '¿Desea enviar los detalles de esta ofrenda por correo electrónico a los Pastores y Pastoras?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, enviar',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Mostrar loading
+            Swal.fire({
+                title: 'Enviando correo...',
+                text: 'Por favor espere',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+            
+            fetch('ofrendas_actions.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `action=enviar_correo&id=${id}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Éxito',
+                        html: data.message,
+                        icon: 'success',
+                        confirmButtonText: 'Aceptar'
+                    });
+                } else {
+                    Swal.fire('Error', data.message || 'Error al enviar el correo', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire('Error', 'Error al enviar el correo: ' + error.message, 'error');
+            });
+        }
     });
 }
 

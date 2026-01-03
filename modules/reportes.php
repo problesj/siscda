@@ -41,6 +41,7 @@ if (!$tieneAccesoAsistencias && !$tieneAccesoOfrendas && !$tieneAccesoDiezmos) {
 $fecha_inicio = $_GET['fecha_inicio'] ?? date('Y-m-01');
 $fecha_fin = $_GET['fecha_fin'] ?? date('Y-m-d');
 $grupo_familiar = $_GET['grupo_familiar'] ?? '';
+$anho_diezmos = $_GET['anho_diezmos'] ?? date('Y'); // Año para el reporte de diezmos
 
 // Determinar la pestaña activa por defecto
 $tab_activa = $_GET['tab'] ?? '';
@@ -479,8 +480,22 @@ if ($totalModulos > 1): ?>
          id="diezmos" role="tabpanel" aria-labelledby="diezmos-tab">
         
         <div class="card shadow mb-4 mt-3">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h6 class="m-0 font-weight-bold text-primary">Reporte de Sobres de Diezmos</h6>
+                <div class="d-flex align-items-center">
+                    <label for="filtroAnhoDiezmos" class="form-label me-2 mb-0"><strong>Año:</strong></label>
+                    <select class="form-select form-select-sm" id="filtroAnhoDiezmos" style="width: auto;" onchange="filtrarPorAnho()">
+                        <?php
+                        $anhoActual = date('Y');
+                        $anhoAnterior = $anhoActual - 1;
+                        $anhoSiguiente = $anhoActual + 1;
+                        $anhoSeleccionado = intval($anho_diezmos);
+                        ?>
+                        <option value="<?php echo $anhoAnterior; ?>" <?php echo $anhoSeleccionado == $anhoAnterior ? 'selected' : ''; ?>><?php echo $anhoAnterior; ?></option>
+                        <option value="<?php echo $anhoActual; ?>" <?php echo $anhoSeleccionado == $anhoActual ? 'selected' : ''; ?>><?php echo $anhoActual; ?></option>
+                        <option value="<?php echo $anhoSiguiente; ?>" <?php echo $anhoSeleccionado == $anhoSiguiente ? 'selected' : ''; ?>><?php echo $anhoSiguiente; ?></option>
+                    </select>
+                </div>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -489,19 +504,7 @@ if ($totalModulos > 1): ?>
                             <tr>
                                 <th>ID</th>
                                 <th>Sobre</th>
-                                <?php
-                                // Obtener todos los años únicos con pagos registrados
-                                try {
-                                    $stmt = $pdo->query("SELECT DISTINCT anho FROM pagos_diezmos WHERE anho IS NOT NULL ORDER BY anho DESC");
-                                    $anhos = $stmt->fetchAll(PDO::FETCH_COLUMN);
-                                    
-                                    foreach ($anhos as $anho) {
-                                        echo "<th class='text-end'>Año $anho</th>";
-                                    }
-                                } catch (PDOException $e) {
-                                    $anhos = [];
-                                }
-                                ?>
+                                <th class="text-end">Año <?php echo htmlspecialchars($anho_diezmos); ?></th>
                                 <th>Estado</th>
                             </tr>
                         </thead>
@@ -513,44 +516,41 @@ if ($totalModulos > 1): ?>
                                 $sobres = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 
                                 if (empty($sobres)) {
-                                    $colspan = 3 + count($anhos);
-                                    echo "<tr><td colspan='$colspan' class='text-center'>No hay sobres registrados</td></tr>";
+                                    echo "<tr><td colspan='4' class='text-center'>No hay sobres registrados</td></tr>";
                                 } else {
                                     foreach ($sobres as $sobre) {
                                         echo "<tr>";
                                         echo "<td>" . htmlspecialchars($sobre['id']) . "</td>";
                                         echo "<td>" . htmlspecialchars($sobre['sobre']) . "</td>";
                                         
-                                        // Para cada año, obtener el monto total del sobre
-                                        foreach ($anhos as $anho) {
-                                            $stmtPago = $pdo->prepare("
-                                                SELECT 
-                                                    (COALESCE(monto_enero, 0) + 
-                                                     COALESCE(monto_febrero, 0) + 
-                                                     COALESCE(monto_marzo, 0) + 
-                                                     COALESCE(monto_abril, 0) + 
-                                                     COALESCE(monto_mayo, 0) + 
-                                                     COALESCE(monto_junio, 0) + 
-                                                     COALESCE(monto_julio, 0) + 
-                                                     COALESCE(monto_agosto, 0) + 
-                                                     COALESCE(monto_septiembre, 0) + 
-                                                     COALESCE(monto_octubre, 0) + 
-                                                     COALESCE(monto_noviembre, 0) + 
-                                                     COALESCE(monto_diciembre, 0)) as total_anual
-                                                FROM pagos_diezmos
-                                                WHERE id_sobre_diezmo = ? AND anho = ?
-                                            ");
-                                            $stmtPago->execute([$sobre['id'], $anho]);
-                                            $pago = $stmtPago->fetch(PDO::FETCH_ASSOC);
-                                            
-                                            $montoAnual = $pago ? floatval($pago['total_anual']) : 0;
-                                            
-                                            if ($montoAnual > 0) {
-                                                $montoFormateado = number_format($montoAnual, 0, ',', '.');
-                                                echo "<td class='text-end'><strong>$" . $montoFormateado . "</strong></td>";
-                                            } else {
-                                                echo "<td class='text-end text-muted'>-</td>";
-                                            }
+                                        // Obtener el monto total del sobre para el año seleccionado
+                                        $stmtPago = $pdo->prepare("
+                                            SELECT 
+                                                (COALESCE(monto_enero, 0) + 
+                                                 COALESCE(monto_febrero, 0) + 
+                                                 COALESCE(monto_marzo, 0) + 
+                                                 COALESCE(monto_abril, 0) + 
+                                                 COALESCE(monto_mayo, 0) + 
+                                                 COALESCE(monto_junio, 0) + 
+                                                 COALESCE(monto_julio, 0) + 
+                                                 COALESCE(monto_agosto, 0) + 
+                                                 COALESCE(monto_septiembre, 0) + 
+                                                 COALESCE(monto_octubre, 0) + 
+                                                 COALESCE(monto_noviembre, 0) + 
+                                                 COALESCE(monto_diciembre, 0)) as total_anual
+                                            FROM pagos_diezmos
+                                            WHERE id_sobre_diezmo = ? AND anho = ?
+                                        ");
+                                        $stmtPago->execute([$sobre['id'], $anho_diezmos]);
+                                        $pago = $stmtPago->fetch(PDO::FETCH_ASSOC);
+                                        
+                                        $montoAnual = $pago ? floatval($pago['total_anual']) : 0;
+                                        
+                                        if ($montoAnual > 0) {
+                                            $montoFormateado = number_format($montoAnual, 0, ',', '.');
+                                            echo "<td class='text-end'><strong>$" . $montoFormateado . "</strong></td>";
+                                        } else {
+                                            echo "<td class='text-end text-muted'>-</td>";
                                         }
                                         
                                         // Estado del sobre
@@ -561,47 +561,44 @@ if ($totalModulos > 1): ?>
                                         echo "</tr>";
                                     }
                                     
-                                    // Fila de totales por año
+                                    // Fila de total para el año seleccionado
+                                    $stmtTotal = $pdo->prepare("
+                                        SELECT 
+                                            SUM(COALESCE(monto_enero, 0) + 
+                                                COALESCE(monto_febrero, 0) + 
+                                                COALESCE(monto_marzo, 0) + 
+                                                COALESCE(monto_abril, 0) + 
+                                                COALESCE(monto_mayo, 0) + 
+                                                COALESCE(monto_junio, 0) + 
+                                                COALESCE(monto_julio, 0) + 
+                                                COALESCE(monto_agosto, 0) + 
+                                                COALESCE(monto_septiembre, 0) + 
+                                                COALESCE(monto_octubre, 0) + 
+                                                COALESCE(monto_noviembre, 0) + 
+                                                COALESCE(monto_diciembre, 0)) as total_anual
+                                        FROM pagos_diezmos
+                                        WHERE anho = ?
+                                    ");
+                                    $stmtTotal->execute([$anho_diezmos]);
+                                    $total = $stmtTotal->fetch(PDO::FETCH_ASSOC);
+                                    
+                                    $totalAnual = $total ? floatval($total['total_anual']) : 0;
+                                    
                                     echo "<tr class='table-info'>";
                                     echo "<td colspan='2' class='text-end'><strong>TOTAL:</strong></td>";
                                     
-                                    foreach ($anhos as $anho) {
-                                        $stmtTotal = $pdo->prepare("
-                                            SELECT 
-                                                SUM(COALESCE(monto_enero, 0) + 
-                                                    COALESCE(monto_febrero, 0) + 
-                                                    COALESCE(monto_marzo, 0) + 
-                                                    COALESCE(monto_abril, 0) + 
-                                                    COALESCE(monto_mayo, 0) + 
-                                                    COALESCE(monto_junio, 0) + 
-                                                    COALESCE(monto_julio, 0) + 
-                                                    COALESCE(monto_agosto, 0) + 
-                                                    COALESCE(monto_septiembre, 0) + 
-                                                    COALESCE(monto_octubre, 0) + 
-                                                    COALESCE(monto_noviembre, 0) + 
-                                                    COALESCE(monto_diciembre, 0)) as total_anual
-                                            FROM pagos_diezmos
-                                            WHERE anho = ?
-                                        ");
-                                        $stmtTotal->execute([$anho]);
-                                        $total = $stmtTotal->fetch(PDO::FETCH_ASSOC);
-                                        
-                                        $totalAnual = $total ? floatval($total['total_anual']) : 0;
-                                        
-                                        if ($totalAnual > 0) {
-                                            $totalFormateado = number_format($totalAnual, 0, ',', '.');
-                                            echo "<td class='text-end'><strong>$" . $totalFormateado . "</strong></td>";
-                                        } else {
-                                            echo "<td class='text-end'>-</td>";
-                                        }
+                                    if ($totalAnual > 0) {
+                                        $totalFormateado = number_format($totalAnual, 0, ',', '.');
+                                        echo "<td class='text-end'><strong>$" . $totalFormateado . "</strong></td>";
+                                    } else {
+                                        echo "<td class='text-end'>-</td>";
                                     }
                                     
                                     echo "<td></td>"; // Columna de estado vacía
                                     echo "</tr>";
                                 }
                             } catch (PDOException $e) {
-                                $colspan = 3 + count($anhos);
-                                echo "<tr><td colspan='$colspan' class='text-center text-danger'>Error al cargar los datos: " . htmlspecialchars($e->getMessage()) . "</td></tr>";
+                                echo "<tr><td colspan='4' class='text-center text-danger'>Error al cargar los datos: " . htmlspecialchars($e->getMessage()) . "</td></tr>";
                             }
                             ?>
                         </tbody>
@@ -944,6 +941,18 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 <?php endif; ?>
+
+// Función para filtrar por año en el reporte de diezmos
+function filtrarPorAnho() {
+    const selectAnho = document.getElementById('filtroAnhoDiezmos');
+    if (selectAnho) {
+        const anho = selectAnho.value;
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', 'diezmos');
+        url.searchParams.set('anho_diezmos', anho);
+        window.location.href = url.toString();
+    }
+}
 </script>
 
 <?php include '../includes/footer.php'; ?>
