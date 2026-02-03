@@ -16,21 +16,17 @@ $modulosUsuario = obtenerModulosUsuario($_SESSION['usuario_id']);
 $tieneAccesoAsistencias = false;
 $tieneAccesoOfrendas = false;
 $tieneAccesoDiezmos = false;
+$tieneAccesoServidores = false;
 
 foreach ($modulosUsuario as $modulo) {
-    if ($modulo['nombre_modulo'] === 'Asistencias') {
-        $tieneAccesoAsistencias = true;
-    }
-    if ($modulo['nombre_modulo'] === 'Ofrendas') {
-        $tieneAccesoOfrendas = true;
-    }
-    if ($modulo['nombre_modulo'] === 'Diezmos') {
-        $tieneAccesoDiezmos = true;
-    }
+    if ($modulo['nombre_modulo'] === 'Asistencias') $tieneAccesoAsistencias = true;
+    if ($modulo['nombre_modulo'] === 'Ofrendas') $tieneAccesoOfrendas = true;
+    if ($modulo['nombre_modulo'] === 'Diezmos') $tieneAccesoDiezmos = true;
+    if ($modulo['nombre_modulo'] === 'Servidores') $tieneAccesoServidores = true;
 }
 
 // Si no tiene acceso a ningún módulo relacionado, redirigir
-if (!$tieneAccesoAsistencias && !$tieneAccesoOfrendas && !$tieneAccesoDiezmos) {
+if (!$tieneAccesoAsistencias && !$tieneAccesoOfrendas && !$tieneAccesoDiezmos && !$tieneAccesoServidores) {
     $_SESSION['error'] = 'No tienes acceso a ningún módulo para generar reportes';
     $baseUrl = getBaseUrl();
     header('Location: ' . $baseUrl . '/dashboard.php');
@@ -46,14 +42,10 @@ $anho_diezmos = $_GET['anho_diezmos'] ?? date('Y'); // Año para el reporte de d
 // Determinar la pestaña activa por defecto
 $tab_activa = $_GET['tab'] ?? '';
 if (empty($tab_activa)) {
-    // Determinar la primera pestaña disponible
-    if ($tieneAccesoAsistencias) {
-        $tab_activa = 'asistencias';
-    } elseif ($tieneAccesoOfrendas) {
-        $tab_activa = 'ofrendas';
-    } elseif ($tieneAccesoDiezmos) {
-        $tab_activa = 'diezmos';
-    }
+    if ($tieneAccesoAsistencias) $tab_activa = 'asistencias';
+    elseif ($tieneAccesoOfrendas) $tab_activa = 'ofrendas';
+    elseif ($tieneAccesoDiezmos) $tab_activa = 'diezmos';
+    elseif ($tieneAccesoServidores) $tab_activa = 'asistencias_servidores';
 }
 
 // Calcular total de cultos para el período
@@ -71,7 +63,7 @@ try {
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2">
         <?php 
-        $totalModulos = ($tieneAccesoAsistencias ? 1 : 0) + ($tieneAccesoOfrendas ? 1 : 0) + ($tieneAccesoDiezmos ? 1 : 0);
+        $totalModulos = ($tieneAccesoAsistencias ? 1 : 0) + ($tieneAccesoOfrendas ? 1 : 0) + ($tieneAccesoDiezmos ? 1 : 0) + ($tieneAccesoServidores ? 1 : 0);
         if ($totalModulos > 1) {
             echo 'Reportes';
         } elseif ($tieneAccesoAsistencias) {
@@ -80,6 +72,8 @@ try {
             echo 'Reporte de Ofrendas';
         } elseif ($tieneAccesoDiezmos) {
             echo 'Reporte de Diezmos';
+        } elseif ($tieneAccesoServidores) {
+            echo 'Reporte de Asistencias Servidores';
         }
         ?>
     </h1>
@@ -87,7 +81,7 @@ try {
 
 <!-- Pestañas de navegación -->
 <?php 
-$totalModulos = ($tieneAccesoAsistencias ? 1 : 0) + ($tieneAccesoOfrendas ? 1 : 0) + ($tieneAccesoDiezmos ? 1 : 0);
+$totalModulos = ($tieneAccesoAsistencias ? 1 : 0) + ($tieneAccesoOfrendas ? 1 : 0) + ($tieneAccesoDiezmos ? 1 : 0) + ($tieneAccesoServidores ? 1 : 0);
 if ($totalModulos > 1): ?>
 <ul class="nav nav-tabs" id="reportesTabs" role="tablist">
     <?php if ($tieneAccesoAsistencias): ?>
@@ -114,6 +108,15 @@ if ($totalModulos > 1): ?>
                 id="diezmos-tab" data-bs-toggle="tab" data-bs-target="#diezmos" 
                 type="button" role="tab" aria-controls="diezmos" aria-selected="<?php echo $tab_activa === 'diezmos' ? 'true' : 'false'; ?>">
             <i class="fa-solid fa-envelope-open-text"></i> Reporte de Diezmos
+        </button>
+    </li>
+    <?php endif; ?>
+    <?php if ($tieneAccesoServidores): ?>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link <?php echo $tab_activa === 'asistencias_servidores' ? 'active' : ''; ?>"
+                id="asistencias-servidores-tab" data-bs-toggle="tab" data-bs-target="#asistencias-servidores"
+                type="button" role="tab" aria-controls="asistencias-servidores" aria-selected="<?php echo $tab_activa === 'asistencias_servidores' ? 'true' : 'false'; ?>">
+            <i class="fas fa-hands-helping"></i> Asistencias Servidores
         </button>
     </li>
     <?php endif; ?>
@@ -325,9 +328,82 @@ if ($totalModulos > 1): ?>
     </div>
     <?php endif; ?>
 
+    <!-- Pestaña Asistencias Servidores -->
+    <?php if ($tieneAccesoServidores): ?>
+    <?php
+    $total_turnos_serv = 0;
+    $total_asist_serv = 0;
+    try {
+        $st = $pdo->prepare("SELECT COUNT(*) as t FROM turnos_servidores WHERE FECHA_TURNO BETWEEN ? AND ?");
+        $st->execute([$fecha_inicio, $fecha_fin]);
+        $total_turnos_serv = (int)$st->fetch(PDO::FETCH_ASSOC)['t'];
+        $st = $pdo->prepare("SELECT COUNT(*) as t FROM asistencias_servidores a INNER JOIN turnos_servidores ts ON a.ID_TURNO = ts.ID WHERE ts.FECHA_TURNO BETWEEN ? AND ?");
+        $st->execute([$fecha_inicio, $fecha_fin]);
+        $total_asist_serv = (int)$st->fetch(PDO::FETCH_ASSOC)['t'];
+    } catch (PDOException $e) { }
+    ?>
+    <div class="tab-pane fade <?php echo $tab_activa === 'asistencias_servidores' ? 'show active' : ''; ?>" id="asistencias-servidores" role="tabpanel" aria-labelledby="asistencias-servidores-tab">
+        <div class="row mb-4 mt-3">
+            <div class="col-md-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Filtros</h6></div>
+                    <div class="card-body">
+                        <form method="GET" action="">
+                            <input type="hidden" name="tab" value="asistencias_servidores">
+                            <div class="row">
+                                <div class="col-md-6"><div class="mb-3"><label class="form-label">Fecha Inicio</label><input type="date" class="form-control" name="fecha_inicio" value="<?php echo htmlspecialchars($fecha_inicio); ?>"></div></div>
+                                <div class="col-md-6"><div class="mb-3"><label class="form-label">Fecha Fin</label><input type="date" class="form-control" name="fecha_fin" value="<?php echo htmlspecialchars($fecha_fin); ?>"></div></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Generar Reporte</button>
+                            <a href="reportes.php?tab=asistencias_servidores" class="btn btn-secondary ms-2"><i class="fas fa-refresh"></i> Limpiar</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Resumen</h6></div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-4"><h4 class="text-primary"><?php echo $total_turnos_serv; ?></h4><small class="text-muted">Turnos</small></div>
+                            <div class="col-4"><h4 class="text-success"><?php echo $total_asist_serv; ?></h4><small class="text-muted">Asistencias</small></div>
+                            <div class="col-4"><h4 class="text-info" id="totalServidoresResumen">-</h4><small class="text-muted">Servidores</small></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card shadow mb-4">
+            <div class="card-header"><h6 class="m-0 font-weight-bold text-primary">Reporte de Asistencias por Servidor</h6></div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <input type="text" class="form-control" id="searchInputServidores" placeholder="Buscar servidores..." onkeyup="filtrarServidores()">
+                    </div>
+                    <div class="col-md-6 d-flex justify-content-end align-items-center">
+                        <label class="me-2">Mostrar:</label>
+                        <select class="form-select form-select-sm" id="itemsPorPaginaServ" onchange="cambiarItemsPorPaginaServ()" style="width:auto;">
+                            <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100" selected>100</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="contadorResultadosServ" class="text-muted mb-2"></div>
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="tablaReporteServidores">
+                        <thead><tr><th>Servidor</th><th class="text-center">Total Asistencias</th><th class="text-center">Porcentaje</th><th class="text-center">Última Asistencia</th><th class="text-center">Detalle</th></tr></thead>
+                        <tbody id="tablaReporteServidoresBody"></tbody>
+                    </table>
+                </div>
+                <nav><ul class="pagination pagination-sm justify-content-center mb-0" id="paginacionServidores"></ul></nav>
+                <div id="infoPaginacionServ" class="text-center text-muted mt-2"></div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- Pestaña de Ofrendas -->
     <?php if ($tieneAccesoOfrendas): ?>
-    <div class="tab-pane fade <?php echo ($tieneAccesoAsistencias && $tieneAccesoOfrendas) ? ($tab_activa === 'ofrendas' ? 'show active' : '') : 'show active'; ?>" 
+    <div class="tab-pane fade <?php echo ($tab_activa === 'ofrendas') ? 'show active' : ''; ?>" 
          id="ofrendas" role="tabpanel" aria-labelledby="ofrendas-tab">
         
         <div class="row mb-4 mt-3">
@@ -665,6 +741,44 @@ if ($totalModulos > 1): ?>
 </div>
 <?php endif; ?>
 
+<!-- Modal detalle asistencias servidor -->
+<?php if ($tieneAccesoServidores): ?>
+<div class="modal fade" id="modalDetalleAsistenciasServidor" tabindex="-1" aria-labelledby="modalDetalleServidorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDetalleServidorLabel">Detalle de Asistencias - Servidor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="cargandoDetalleServ" class="text-center">
+                    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
+                    <p class="mt-2">Cargando asistencias...</p>
+                </div>
+                <div id="contenidoDetalleServ" style="display: none;">
+                    <div class="mb-3"><strong>Servidor:</strong> <span id="nombreServidor"></span></div>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr><th>Fecha</th><th>Día</th><th>Tipo de Turno</th></tr>
+                            </thead>
+                            <tbody id="tablaAsistenciasServidor"></tbody>
+                        </table>
+                    </div>
+                    <div id="sinAsistenciasServ" class="text-center text-muted" style="display: none;">
+                        <i class="fas fa-calendar-times fa-3x mb-3"></i>
+                        <p>No se encontraron asistencias para este servidor en el período seleccionado.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <script>
 // Variables globales para paginación y búsqueda (Asistencias)
 let datosPersonas = [];
@@ -674,6 +788,12 @@ let itemsPorPagina = 100;
 let totalCultos = <?php echo $total_cultos; ?>;
 let fechaInicio = '<?php echo $fecha_inicio; ?>';
 let fechaFin = '<?php echo $fecha_fin; ?>';
+
+// Variables reporte asistencias servidores
+let datosServidores = [];
+let datosServidoresFiltrados = [];
+let paginaActualServ = 1;
+let itemsPorPaginaServ = 100;
 
 // Función para cargar datos iniciales
 function cargarDatosIniciales() {
@@ -919,6 +1039,148 @@ function cargarDetalleAsistencias(personaId) {
     });
 }
 
+// --- Reporte Asistencias Servidores ---
+function cargarReporteServidores() {
+    const body = document.getElementById('tablaReporteServidoresBody');
+    if (!body) return;
+    body.innerHTML = '<tr><td colspan="5" class="text-center">Cargando...</td></tr>';
+    const formData = new FormData();
+    formData.append('action', 'obtener_datos_reporte_servidores');
+    formData.append('fecha_inicio', fechaInicio);
+    formData.append('fecha_fin', fechaFin);
+    fetch('reportes_actions.php', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                datosServidores = data.servidores || [];
+                datosServidoresFiltrados = [...datosServidores];
+                paginaActualServ = 1;
+                const totalServ = document.getElementById('totalServidoresResumen');
+                if (totalServ) totalServ.textContent = data.total != null ? data.total : datosServidores.length;
+                aplicarPaginacionServ();
+                actualizarContadorServ();
+            } else {
+                body.innerHTML = '<tr><td colspan="5" class="text-center text-danger">' + (data.message || 'Error al cargar') + '</td></tr>';
+            }
+        })
+        .catch(err => {
+            body.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Error al cargar el reporte</td></tr>';
+        });
+}
+function mostrarDatosServidores(datos) {
+    const tbody = document.getElementById('tablaReporteServidoresBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    if (!datos.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">No hay servidores</td></tr>';
+        return;
+    }
+    datos.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td>' + (s.nombre_completo || '') + '</td>' +
+            '<td class="text-center">' + (s.total_asistencias ?? 0) + '</td>' +
+            '<td class="text-center">' + (s.porcentaje ?? 0) + '%</td>' +
+            '<td class="text-center">' + (s.ultima_asistencia || 'Nunca') + '</td>' +
+            '<td class="text-center"><button class="btn btn-sm btn-info" onclick="verDetalleServidor(' + s.id + ')"><i class="fas fa-eye"></i> Ver</button></td>';
+        tbody.appendChild(tr);
+    });
+}
+function filtrarServidores() {
+    const q = (document.getElementById('searchInputServidores') || {}).value.toLowerCase().trim();
+    if (!q) datosServidoresFiltrados = [...datosServidores];
+    else datosServidoresFiltrados = datosServidores.filter(s => (s.nombre_completo || '').toLowerCase().includes(q));
+    paginaActualServ = 1;
+    aplicarPaginacionServ();
+    actualizarContadorServ();
+}
+function cambiarItemsPorPaginaServ() {
+    const sel = document.getElementById('itemsPorPaginaServ');
+    if (sel) itemsPorPaginaServ = parseInt(sel.value) || 100;
+    paginaActualServ = 1;
+    aplicarPaginacionServ();
+    actualizarContadorServ();
+}
+function aplicarPaginacionServ() {
+    const inicio = (paginaActualServ - 1) * itemsPorPaginaServ;
+    const datosPagina = datosServidoresFiltrados.slice(inicio, inicio + itemsPorPaginaServ);
+    mostrarDatosServidores(datosPagina);
+    const totalPag = Math.ceil(datosServidoresFiltrados.length / itemsPorPaginaServ);
+    const ul = document.getElementById('paginacionServidores');
+    if (ul) {
+        ul.innerHTML = '';
+        if (totalPag > 1) {
+            ul.appendChild(crearLiPag('Anterior', paginaActualServ - 1, paginaActualServ === 1));
+            for (let i = Math.max(1, paginaActualServ - 2); i <= Math.min(totalPag, paginaActualServ + 2); i++) {
+                ul.appendChild(crearLiPag(i, i, false, i === paginaActualServ));
+            }
+            ul.appendChild(crearLiPag('Siguiente', paginaActualServ + 1, paginaActualServ === totalPag));
+        }
+    }
+    const info = document.getElementById('infoPaginacionServ');
+    if (info) {
+        const total = datosServidoresFiltrados.length;
+        const fin = Math.min(paginaActualServ * itemsPorPaginaServ, total);
+        const desde = total ? inicio + 1 : 0;
+        info.textContent = 'Mostrando ' + desde + ' a ' + fin + ' de ' + total + ' servidores';
+    }
+}
+function crearLiPag(texto, pagina, disabled, active) {
+    const li = document.createElement('li');
+    li.className = 'page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '');
+    const a = document.createElement('a');
+    a.className = 'page-link';
+    a.href = '#';
+    a.textContent = texto;
+    a.onclick = function() { if (!disabled && pagina >= 1) { paginaActualServ = pagina; aplicarPaginacionServ(); actualizarContadorServ(); } return false; };
+    li.appendChild(a);
+    return li;
+}
+function actualizarContadorServ() {
+    const el = document.getElementById('contadorResultadosServ');
+    if (el) el.textContent = 'Total: ' + datosServidoresFiltrados.length + ' servidores';
+}
+function verDetalleServidor(personaId) {
+    const modal = document.getElementById('modalDetalleAsistenciasServidor');
+    if (!modal) return;
+    const m = new bootstrap.Modal(modal);
+    m.show();
+    document.getElementById('cargandoDetalleServ').style.display = 'block';
+    document.getElementById('contenidoDetalleServ').style.display = 'none';
+    document.getElementById('sinAsistenciasServ').style.display = 'none';
+    const formData = new FormData();
+    formData.append('action', 'obtener_detalle_asistencias_servidor');
+    formData.append('persona_id', personaId);
+    formData.append('fecha_inicio', fechaInicio);
+    formData.append('fecha_fin', fechaFin);
+    fetch('reportes_actions.php', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('cargandoDetalleServ').style.display = 'none';
+            if (data.success) {
+                document.getElementById('nombreServidor').textContent = data.servidor && data.servidor.nombre_completo ? data.servidor.nombre_completo.trim() : '';
+                const tbody = document.getElementById('tablaAsistenciasServidor');
+                tbody.innerHTML = '';
+                if (data.asistencias && data.asistencias.length > 0) {
+                    data.asistencias.forEach(a => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = '<td>' + (a.fecha || '') + '</td><td>' + (a.dia_semana || '') + '</td><td>' + (a.tipo_turno || '') + '</td>';
+                        tbody.appendChild(tr);
+                    });
+                    document.getElementById('contenidoDetalleServ').style.display = 'block';
+                } else {
+                    document.getElementById('sinAsistenciasServ').style.display = 'block';
+                    document.getElementById('contenidoDetalleServ').style.display = 'block';
+                }
+            } else {
+                alert('Error: ' + (data.message || 'No se pudo cargar el detalle'));
+            }
+        })
+        .catch(() => {
+            document.getElementById('cargandoDetalleServ').style.display = 'none';
+            alert('Error al cargar el detalle');
+        });
+}
+
 // Inicializar cuando se carga la página (solo para pestaña de asistencias)
 <?php if ($tieneAccesoAsistencias): ?>
 document.addEventListener('DOMContentLoaded', function() {
@@ -937,6 +1199,20 @@ document.addEventListener('DOMContentLoaded', function() {
             if (datosPersonas.length === 0) {
                 cargarDatosIniciales();
             }
+        });
+    }
+});
+<?php endif; ?>
+
+<?php if ($tieneAccesoServidores): ?>
+document.addEventListener('DOMContentLoaded', function() {
+    const servidoresTab = document.getElementById('asistencias-servidores-tab');
+    if (servidoresTab && servidoresTab.classList.contains('active')) {
+        cargarReporteServidores();
+    }
+    if (servidoresTab) {
+        servidoresTab.addEventListener('shown.bs.tab', function() {
+            if (datosServidores.length === 0) cargarReporteServidores();
         });
     }
 });

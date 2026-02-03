@@ -180,6 +180,58 @@ try {
             'total_asistencias' => count($asistencias_formateadas)
         ]);
         
+    } else if ($action == 'obtener_datos_reporte_servidores') {
+        $fecha_inicio = $_POST['fecha_inicio'] ?? null;
+        $fecha_fin = $_POST['fecha_fin'] ?? null;
+        if (!$fecha_inicio || !$fecha_fin) {
+            echo json_encode(['success' => false, 'message' => 'Fechas requeridas']);
+            exit;
+        }
+        $sql_servidores = "SELECT s.ID_PERSONA as id, p.NOMBRES, p.APELLIDO_PATERNO, p.APELLIDO_MATERNO
+            FROM servidores s INNER JOIN personas p ON s.ID_PERSONA = p.ID
+            WHERE s.ESTADO = 1 ORDER BY p.APELLIDO_PATERNO, p.NOMBRES";
+        $stmt = $pdo->query($sql_servidores);
+        $servidores = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt_turnos = $pdo->prepare("SELECT COUNT(*) as total FROM turnos_servidores WHERE FECHA_TURNO BETWEEN ? AND ?");
+        $stmt_turnos->execute([$fecha_inicio, $fecha_fin]);
+        $total_turnos = (int) $stmt_turnos->fetch(PDO::FETCH_ASSOC)['total'];
+        $servidores_formateados = [];
+        foreach ($servidores as $s) {
+            $nombre_completo = trim($s['NOMBRES'] . ' ' . ($s['APELLIDO_PATERNO'] ?? '') . ' ' . ($s['APELLIDO_MATERNO'] ?? ''));
+            $stmt_asist = $pdo->prepare("SELECT COUNT(*) as total_asistencias, MAX(ts.FECHA_TURNO) as ultima_asistencia
+                FROM asistencias_servidores a INNER JOIN turnos_servidores ts ON a.ID_TURNO = ts.ID
+                WHERE a.ID_PERSONA = ? AND ts.FECHA_TURNO BETWEEN ? AND ?");
+            $stmt_asist->execute([$s['id'], $fecha_inicio, $fecha_fin]);
+            $stats = $stmt_asist->fetch(PDO::FETCH_ASSOC);
+            $total_asistencias = (int)($stats['total_asistencias'] ?? 0);
+            $ultima_asistencia = $stats['ultima_asistencia'] ?? null;
+            $porcentaje = $total_turnos > 0 ? round(($total_asistencias / $total_turnos) * 100, 1) : 0;
+            $servidores_formateados[] = [
+                'id' => (int)$s['id'],
+                'nombre_completo' => $nombre_completo,
+                'total_asistencias' => $total_asistencias,
+                'porcentaje' => $porcentaje,
+                'ultima_asistencia' => $ultima_asistencia ? date('d/m/Y', strtotime($ultima_asistencia)) : 'Nunca'
+            ];
+        }
+        echo json_encode(['success' => true, 'servidores' => $servidores_formateados, 'total' => count($servidores_formateados), 'total_turnos' => $total_turnos]);
+    } else if ($action == 'obtener_detalle_asistencias_servidor') {
+        $persona_id = intval($_POST['persona_id'] ?? 0);
+        $fecha_inicio = $_POST['fecha_inicio'] ?? null;
+        $fecha_fin = $_POST['fecha_fin'] ?? null;
+        if ($persona_id <= 0) throw new Exception('ID de persona no válido');
+        $stmt = $pdo->prepare("SELECT CONCAT(p.NOMBRES,' ',COALESCE(p.APELLIDO_PATERNO,''),' ',COALESCE(p.APELLIDO_MATERNO,'')) as nombre_completo FROM personas p INNER JOIN servidores s ON s.ID_PERSONA = p.ID AND s.ESTADO = 1 WHERE p.ID = ?");
+        $stmt->execute([$persona_id]);
+        $servidor = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$servidor) throw new Exception('Servidor no encontrado');
+        $stmt = $pdo->prepare("SELECT ts.FECHA_TURNO, DATE_FORMAT(ts.FECHA_TURNO,'%d/%m/%Y') as fecha_formateada, CASE DAYOFWEEK(ts.FECHA_TURNO) WHEN 1 THEN 'Domingo' WHEN 2 THEN 'Lunes' WHEN 3 THEN 'Martes' WHEN 4 THEN 'Miércoles' WHEN 5 THEN 'Jueves' WHEN 6 THEN 'Viernes' WHEN 7 THEN 'Sábado' END as dia_semana, ts.TIPO_TURNO FROM asistencias_servidores a INNER JOIN turnos_servidores ts ON a.ID_TURNO = ts.ID WHERE a.ID_PERSONA = ? AND ts.FECHA_TURNO BETWEEN ? AND ? ORDER BY ts.FECHA_TURNO DESC");
+        $stmt->execute([$persona_id, $fecha_inicio, $fecha_fin]);
+        $asistencias = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $lista = [];
+        foreach ($asistencias as $a) {
+            $lista[] = ['fecha' => $a['fecha_formateada'], 'dia_semana' => $a['dia_semana'], 'tipo_turno' => $a['TIPO_TURNO']];
+        }
+        echo json_encode(['success' => true, 'servidor' => $servidor, 'asistencias' => $lista, 'total_asistencias' => count($lista)]);
     } else {
         echo json_encode(['success' => false, 'message' => 'Acción no reconocida']);
     }
