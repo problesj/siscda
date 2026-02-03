@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                     p.NOMBRES, p.APELLIDO_PATERNO, p.APELLIDO_MATERNO
                     FROM servidores s
                     INNER JOIN personas p ON s.ID_PERSONA = p.ID
-                    ORDER BY p.APELLIDO_PATERNO, p.NOMBRES";
+                    ORDER BY p.APELLIDO_PATERNO ASC, p.APELLIDO_MATERNO ASC, p.NOMBRES ASC";
             $stmt = $pdo->query($sql);
             $servidores = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode(['success' => true, 'servidores' => $servidores]);

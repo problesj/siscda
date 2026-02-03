@@ -45,6 +45,27 @@ include '../includes/header.php';
     </li>
 </ul>
 
+<style>
+.sort-buttons-servidores { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 1rem; }
+.sort-buttons-servidores .btn-group { border: 1px solid #0d6efd; border-radius: 0.375rem; overflow: hidden; }
+.sort-buttons-servidores .btn-sort-col { border-radius: 0; border-right: 1px solid #0d6efd; background: #e7f1ff; color: #0d6efd; font-size: 0.9rem; }
+.sort-buttons-servidores .btn-sort-col:last-child { border-right: none; }
+.sort-buttons-servidores .btn-sort-col:hover { background: #cfe2ff; color: #0a58ca; }
+.sort-buttons-servidores .btn-sort-col.active { background: #0d6efd; color: #fff; }
+.sort-buttons-servidores .btn-sort-col .sort-arrows { margin-left: 6px; opacity: 0.8; }
+.sort-buttons-servidores .btn-sort-col.active .sort-arrows { opacity: 1; }
+
+/* Barra de búsqueda unificada (icono + input + botón limpiar) */
+.search-bar-unified { display: flex; align-items: stretch; max-width: 400px; height: 38px; background: #fff; border: 1px solid #86b7fe; border-radius: 0.375rem; overflow: hidden; }
+.search-bar-unified:focus-within { border-color: #86b7fe; box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15); }
+.search-bar-unified .search-bar-icon { display: flex; align-items: center; justify-content: center; padding: 0 12px; background: #f8f9fa; border-right: 1px solid #dee2e6; color: #212529; }
+.search-bar-unified .search-bar-icon i { font-size: 0.95rem; }
+.search-bar-unified input { flex: 1; border: none; padding: 0.375rem 0.75rem; font-size: 0.9rem; }
+.search-bar-unified input:focus { outline: none; box-shadow: none; }
+.search-bar-unified .search-bar-clear { display: flex; align-items: center; justify-content: center; padding: 0 10px; background: #fff; border: none; border-left: 1px solid #dc3545; color: #dc3545; cursor: pointer; transition: background .15s, color .15s; }
+.search-bar-unified .search-bar-clear:hover { background: #fff5f5; color: #b02a37; }
+.search-bar-unified .search-bar-clear:not(.visible) { display: none; }
+</style>
 <div class="tab-content border border-top-0 p-3 bg-white" id="servidoresTabsContent">
     <!-- Pestaña Servidores -->
     <div class="tab-pane fade show active" id="panel-servidores" role="tabpanel">
@@ -53,7 +74,24 @@ include '../includes/header.php';
                 <div class="row mb-3">
                     <div class="col-md-6">
                         <label for="busquedaServidores" class="form-label">Buscar</label>
-                        <input type="text" class="form-control" id="busquedaServidores" placeholder="Nombre, apellidos o ID persona..." oninput="aplicarFiltroServidores()">
+                        <div class="search-bar-unified" id="wrapBusquedaServidores">
+                            <span class="search-bar-icon"><i class="fas fa-search"></i></span>
+                            <input type="text" id="busquedaServidores" placeholder="Buscar servidores..." oninput="aplicarFiltroServidores(); toggleClearServidores();">
+                            <button type="button" class="search-bar-clear" id="clearBusquedaServidores" title="Limpiar" onclick="limpiarBusquedaServidores()" aria-label="Limpiar búsqueda"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="sort-buttons-servidores">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-sort-col" id="btnSortNombres" data-campo="nombres" onclick="ordenarServidoresPor('nombres')">
+                            Nombre <span class="sort-arrows"><i class="fas fa-sort"></i></span>
+                        </button>
+                        <button type="button" class="btn btn-sort-col" id="btnSortApellidos" data-campo="apellidos" onclick="ordenarServidoresPor('apellidos')">
+                            Apellidos <span class="sort-arrows"><i class="fas fa-sort"></i></span>
+                        </button>
+                        <button type="button" class="btn btn-sort-col" id="btnSortFecha" data-campo="fecha" onclick="ordenarServidoresPor('fecha')">
+                            Fecha incorporación <span class="sort-arrows"><i class="fas fa-sort"></i></span>
+                        </button>
                     </div>
                 </div>
                 <div class="table-responsive">
@@ -83,7 +121,11 @@ include '../includes/header.php';
                 <div class="row mb-3">
                     <div class="col-md-4">
                         <label for="busquedaTurnos" class="form-label">Buscar</label>
-                        <input type="text" class="form-control" id="busquedaTurnos" placeholder="Tipo o fecha..." oninput="aplicarFiltroTurnos()">
+                        <div class="search-bar-unified" id="wrapBusquedaTurnos">
+                            <span class="search-bar-icon"><i class="fas fa-search"></i></span>
+                            <input type="text" id="busquedaTurnos" placeholder="Buscar turnos..." oninput="aplicarFiltroTurnos(); toggleClearTurnos();">
+                            <button type="button" class="search-bar-clear" id="clearBusquedaTurnos" title="Limpiar" onclick="limpiarBusquedaTurnos()" aria-label="Limpiar búsqueda"><i class="fas fa-times"></i></button>
+                        </div>
                     </div>
                 </div>
                 <div class="table-responsive">
@@ -339,6 +381,11 @@ const ELEM_POR_PAGINA = 10;
 let datosServidores = [], datosTurnos = [], datosAsistencias = [];
 let paginaServidores = 1, paginaTurnos = 1;
 let filtroServidores = '', filtroTurnos = '';
+let sortCampoServidores = 'apellidos', sortDirServidores = 'asc';
+
+document.addEventListener('DOMContentLoaded', function() {
+    actualizarIconosSortServidores();
+});
 
 function mostrarBtnAccion() {
     const tabActivo = document.querySelector('#servidoresTabs .nav-link.active');
@@ -523,15 +570,99 @@ function cargarServidores() {
         });
 }
 
-function aplicarFiltroServidores() {
-    const busqueda = (document.getElementById('busquedaServidores').value || '').toLowerCase().trim();
-    filtroServidores = busqueda;
-    const filtrados = !busqueda ? datosServidores : datosServidores.filter(s => {
+function getListaServidoresFiltrada() {
+    const busqueda = (document.getElementById('busquedaServidores') && document.getElementById('busquedaServidores').value || '').toLowerCase().trim();
+    if (!busqueda) return datosServidores.slice();
+    return datosServidores.filter(s => {
         const nombre = ((s.NOMBRES || '') + ' ' + (s.APELLIDO_PATERNO || '') + ' ' + (s.APELLIDO_MATERNO || '')).toLowerCase();
         const id = String(s.ID_PERSONA || '');
         return nombre.indexOf(busqueda) !== -1 || id.indexOf(busqueda) !== -1;
     });
-    renderTablaServidores(filtrados);
+}
+
+function ordenarListaServidores(lista) {
+    const dir = sortDirServidores === 'asc' ? 1 : -1;
+    const cmp = (a, b) => {
+        let vA, vB;
+        if (sortCampoServidores === 'nombres') {
+            vA = (a.NOMBRES || '').toLowerCase();
+            vB = (b.NOMBRES || '').toLowerCase();
+            if (vA !== vB) return (vA < vB ? -1 : 1) * dir;
+            vA = (a.APELLIDO_PATERNO || '') + (a.APELLIDO_MATERNO || '');
+            vB = (b.APELLIDO_PATERNO || '') + (b.APELLIDO_MATERNO || '');
+        } else if (sortCampoServidores === 'apellidos') {
+            vA = (a.APELLIDO_PATERNO || '') + ' ' + (a.APELLIDO_MATERNO || '') + ' ' + (a.NOMBRES || '');
+            vB = (b.APELLIDO_PATERNO || '') + ' ' + (b.APELLIDO_MATERNO || '') + ' ' + (b.NOMBRES || '');
+            vA = vA.toLowerCase(); vB = vB.toLowerCase();
+        } else {
+            vA = a.FECHA_INCORPORACION || '';
+            vB = b.FECHA_INCORPORACION || '';
+        }
+        if (sortCampoServidores === 'fecha') {
+            if (!vA && !vB) return 0;
+            if (!vA) return dir;
+            if (!vB) return -dir;
+            return (vA < vB ? -1 : vA > vB ? 1 : 0) * dir;
+        }
+        return (vA < vB ? -1 : vA > vB ? 1 : 0) * dir;
+    };
+    return lista.slice().sort(cmp);
+}
+
+function aplicarFiltroServidores() {
+    const busqueda = (document.getElementById('busquedaServidores').value || '').toLowerCase().trim();
+    filtroServidores = busqueda;
+    const filtrados = getListaServidoresFiltrada();
+    const ordenados = ordenarListaServidores(filtrados);
+    renderTablaServidores(ordenados);
+    actualizarIconosSortServidores();
+}
+
+function toggleClearServidores() {
+    const input = document.getElementById('busquedaServidores');
+    const btn = document.getElementById('clearBusquedaServidores');
+    if (btn) btn.classList.toggle('visible', (input && input.value.trim()) !== '');
+}
+
+function limpiarBusquedaServidores() {
+    const input = document.getElementById('busquedaServidores');
+    if (input) { input.value = ''; input.focus(); }
+    toggleClearServidores();
+    aplicarFiltroServidores();
+}
+
+function toggleClearTurnos() {
+    const input = document.getElementById('busquedaTurnos');
+    const btn = document.getElementById('clearBusquedaTurnos');
+    if (btn) btn.classList.toggle('visible', (input && input.value.trim()) !== '');
+}
+
+function limpiarBusquedaTurnos() {
+    const input = document.getElementById('busquedaTurnos');
+    if (input) { input.value = ''; input.focus(); }
+    toggleClearTurnos();
+    aplicarFiltroTurnos();
+}
+
+function actualizarIconosSortServidores() {
+    ['nombres', 'apellidos', 'fecha'].forEach(campo => {
+        const btn = document.getElementById('btnSort' + (campo === 'nombres' ? 'Nombres' : campo === 'apellidos' ? 'Apellidos' : 'Fecha'));
+        if (!btn) return;
+        const span = btn.querySelector('.sort-arrows');
+        const activo = sortCampoServidores === campo;
+        btn.classList.toggle('active', activo);
+        if (span) {
+            span.innerHTML = activo
+                ? (sortDirServidores === 'asc' ? '<i class="fas fa-sort-up"></i>' : '<i class="fas fa-sort-down"></i>')
+                : '<i class="fas fa-sort"></i>';
+        }
+    });
+}
+
+function ordenarServidoresPor(campo) {
+    if (sortCampoServidores === campo) sortDirServidores = sortDirServidores === 'asc' ? 'desc' : 'asc';
+    else { sortCampoServidores = campo; sortDirServidores = 'asc'; }
+    aplicarFiltroServidores();
 }
 
 function renderTablaServidores(lista) {
@@ -568,10 +699,8 @@ function renderTablaServidores(lista) {
 }
 
 function irPaginaServidores(p) {
-    const totalPag = Math.ceil((!filtroServidores ? datosServidores : datosServidores.filter(s => {
-        const nombre = ((s.NOMBRES || '') + ' ' + (s.APELLIDO_PATERNO || '') + ' ' + (s.APELLIDO_MATERNO || '')).toLowerCase();
-        return nombre.indexOf(filtroServidores) !== -1 || String(s.ID_PERSONA || '').indexOf(filtroServidores) !== -1;
-    })).length / ELEM_POR_PAGINA);
+    const lista = ordenarListaServidores(getListaServidoresFiltrada());
+    const totalPag = Math.ceil(lista.length / ELEM_POR_PAGINA);
     if (p < 1 || p > totalPag) return;
     paginaServidores = p;
     aplicarFiltroServidores();
