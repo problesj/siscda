@@ -26,24 +26,20 @@ El **Sistema de Control de Asistencias (CDA)** es una aplicación web desarrolla
 
 #### Linux/macOS
 ```bash
-# Descargar script de instalación
-wget https://raw.githubusercontent.com/problesj/siscda/main/install_github.sh
-
-# Hacer ejecutable
-chmod +x install_github.sh
-
-# Ejecutar instalador
-./install_github.sh
+# Clonar y ejecutar (los scripts están en install/)
+git clone https://github.com/problesj/siscda.git
+cd siscda
+chmod +x install/install_github.sh
+./install/install_github.sh
 ```
 
 #### Windows
 ```powershell
-# Descargar script de instalación
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/problesj/siscda/main/install_github.ps1" -OutFile "install_github.ps1"
-
-# Ejecutar instalador (como administrador)
+# Clonar y ejecutar (los scripts están en install/)
+git clone https://github.com/problesj/siscda.git
+cd siscda
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-.\install_github.ps1
+.\install\install_github.ps1
 ```
 
 ### Opción 2: Instalación Manual
@@ -60,26 +56,24 @@ cp config.example.php config.php
 # Crear .htaccess
 cp .htaccess.example .htaccess
 
-# Ejecutar script SQL
-mysql -u usuario -p cda_base < install.sql
+# Ejecutar script SQL (modelo completo en install/)
+mysql -u usuario -p cda_base < install/install.sql
 ```
 
 ### Opción 3: Instalación con Scripts Generales
 
 #### Linux/macOS
 ```bash
-# Descargar script de instalación
-wget https://raw.githubusercontent.com/problesj/siscda/main/install.sh
-chmod +x install.sh
-sudo ./install.sh
+# Desde el repositorio clonado
+chmod +x install/install.sh
+sudo ./install/install.sh
 ```
 
 #### Windows
 ```powershell
-# Descargar script de instalación
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/problesj/siscda/main/install.ps1" -OutFile "install.ps1"
+# Desde el repositorio clonado
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-.\install.ps1
+.\install\install.ps1
 ```
 
 ## 📋 Requisitos del Sistema
@@ -171,12 +165,15 @@ siscda/
 ├── index.php        # Punto de entrada
 ├── auth.php         # Autenticación de usuarios
 ├── dashboard.php    # Panel principal
-├── install.sql      # Estructura de la base de datos
-├── setup_database.sh # Script para configurar BD en servidor remoto
-├── install_github.sh # Instalador automático para Linux/macOS
-├── install_github.ps1 # Instalador automático para Windows
-├── install.sh       # Instalador general para Linux/macOS
-├── install.ps1      # Instalador general para Windows
+├── install/           # Scripts de instalación
+│   ├── install.sql
+│   ├── install.php
+│   ├── install_github.sh
+│   ├── install_github.ps1
+│   ├── install.sh
+│   ├── install.ps1
+│   ├── setup_database.sh
+│   └── setup_config.php
 ├── backup_restore.php # Script de backup y restauración
 ├── .htaccess.example # Configuración de Apache de ejemplo
 └── config.example.php # Archivo de configuración de ejemplo
@@ -272,8 +269,8 @@ php backup_restore.php clean
 ### Configuración en Servidor Remoto
 ```bash
 # Usar el script de configuración automática
-chmod +x setup_database.sh
-sudo ./setup_database.sh
+chmod +x install/setup_database.sh
+sudo ./install/setup_database.sh
 ```
 
 ### Actualizaciones
@@ -292,7 +289,7 @@ git log --oneline -5
 
 Para más detalles, consulta:
 - `README.md` - Documentación principal del proyecto
-- `MANUAL_INSTALACION.md` - Guía completa de instalación y configuración
+- `MANUAL_INSTALACION.md` - Guía completa de instalación y configuración (en esta carpeta)
 
 ## 🤝 Contribuciones
 

@@ -105,16 +105,18 @@ else
     exit 1
 fi
 
-# Importar estructura de base de datos si existe
-if [[ -f "install.sql" ]]; then
-    print_status "Importando estructura de base de datos..."
-    if mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < install.sql; then
+# Importar modelo completo (install.sql: tablas y datos iniciales)
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+INSTALL_SQL="$SCRIPT_DIR/install.sql"
+if [[ -f "$INSTALL_SQL" ]]; then
+    print_status "Importando modelo de datos (install.sql)..."
+    if mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < "$INSTALL_SQL"; then
         print_success "Estructura de base de datos importada"
     else
         print_warning "Error al importar estructura de base de datos"
     fi
 else
-    print_warning "Archivo install.sql no encontrado"
+    print_warning "Archivo install.sql no encontrado en $SCRIPT_DIR"
 fi
 
 # Limpiar archivo temporal

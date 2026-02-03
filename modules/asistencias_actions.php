@@ -220,11 +220,45 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $stmt = $pdo->prepare("INSERT INTO asistencias (PERSONA_ID, CULTO_ID, PRIMERA_VEZ, USUARIO_ID) VALUES (?, ?, 0, ?) ON DUPLICATE KEY UPDATE USUARIO_ID = ?");
                 $stmt->execute([$persona_id, $culto_id, $_SESSION['usuario_id'] ?? 1, $_SESSION['usuario_id'] ?? 1]);
                 error_log("Asistencia marcada para persona $persona_id en culto $culto_id");
+                // Si es servidor y tiene turno del mismo tipo que el culto en esa fecha, registrar en asistencias_servidores
+                $stmtCulto = $pdo->prepare("SELECT FECHA, TIPO_CULTO FROM cultos WHERE ID = ?");
+                $stmtCulto->execute([$culto_id]);
+                $culto = $stmtCulto->fetch(PDO::FETCH_ASSOC);
+                if ($culto) {
+                    $stmtServ = $pdo->prepare("SELECT 1 FROM servidores WHERE ID_PERSONA = ? AND (ESTADO = 1 OR ESTADO IS NULL)");
+                    $stmtServ->execute([$persona_id]);
+                    if ($stmtServ->fetch()) {
+                        $stmtTurno = $pdo->prepare("SELECT ID FROM turnos_servidores WHERE FECHA_TURNO = ? AND TIPO_TURNO = ? LIMIT 1");
+                        $stmtTurno->execute([$culto['FECHA'], $culto['TIPO_CULTO']]);
+                        $turno = $stmtTurno->fetch(PDO::FETCH_ASSOC);
+                        if ($turno) {
+                            $stmtEx = $pdo->prepare("SELECT 1 FROM asistencias_servidores WHERE ID_TURNO = ? AND ID_PERSONA = ? LIMIT 1");
+                            $stmtEx->execute([$turno['ID'], $persona_id]);
+                            if (!$stmtEx->fetch()) {
+                                $stmtIns = $pdo->prepare("INSERT INTO asistencias_servidores (ID_TURNO, ID_PERSONA, ID_USUARIO) VALUES (?, ?, ?)");
+                                $stmtIns->execute([$turno['ID'], $persona_id, $_SESSION['usuario_id'] ?? 1]);
+                            }
+                        }
+                    }
+                }
             } else {
                 // Quitar asistencia
                 $stmt = $pdo->prepare("DELETE FROM asistencias WHERE PERSONA_ID = ? AND CULTO_ID = ?");
                 $stmt->execute([$persona_id, $culto_id]);
                 error_log("Asistencia removida para persona $persona_id en culto $culto_id");
+                // Quitar también de asistencias_servidores si existía registro para el turno de ese culto
+                $stmtCulto = $pdo->prepare("SELECT FECHA, TIPO_CULTO FROM cultos WHERE ID = ?");
+                $stmtCulto->execute([$culto_id]);
+                $culto = $stmtCulto->fetch(PDO::FETCH_ASSOC);
+                if ($culto) {
+                    $stmtTurno = $pdo->prepare("SELECT ID FROM turnos_servidores WHERE FECHA_TURNO = ? AND TIPO_TURNO = ? LIMIT 1");
+                    $stmtTurno->execute([$culto['FECHA'], $culto['TIPO_CULTO']]);
+                    $turno = $stmtTurno->fetch(PDO::FETCH_ASSOC);
+                    if ($turno) {
+                        $stmtDel = $pdo->prepare("DELETE FROM asistencias_servidores WHERE ID_TURNO = ? AND ID_PERSONA = ?");
+                        $stmtDel->execute([$turno['ID'], $persona_id]);
+                    }
+                }
             }
             
             $response = ['success' => true, 'message' => 'Asistencia actualizada'];
@@ -245,15 +279,42 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         try {
             $pdo = conectarDB();
             
+            // Obtener fecha y tipo del culto para asistencias_servidores
+            $stmtCulto = $pdo->prepare("SELECT FECHA, TIPO_CULTO FROM cultos WHERE ID = ?");
+            $stmtCulto->execute([$culto_id]);
+            $culto = $stmtCulto->fetch(PDO::FETCH_ASSOC);
+            $turnoId = null;
+            if ($culto) {
+                $stmtTurno = $pdo->prepare("SELECT ID FROM turnos_servidores WHERE FECHA_TURNO = ? AND TIPO_TURNO = ? LIMIT 1");
+                $stmtTurno->execute([$culto['FECHA'], $culto['TIPO_CULTO']]);
+                $t = $stmtTurno->fetch(PDO::FETCH_ASSOC);
+                if ($t) $turnoId = (int)$t['ID'];
+            }
+            
             // Primero eliminar todas las asistencias del culto
             $stmt = $pdo->prepare("DELETE FROM asistencias WHERE CULTO_ID = ?");
             $stmt->execute([$culto_id]);
+            
+            // Si había turno para este culto, quitar registros de asistencias_servidores de ese turno (se volverán a crear solo para los que asisten)
+            if ($turnoId !== null) {
+                $stmtDel = $pdo->prepare("DELETE FROM asistencias_servidores WHERE ID_TURNO = ?");
+                $stmtDel->execute([$turnoId]);
+            }
             
             // Luego insertar las nuevas asistencias
             if (!empty($asistencias)) {
                 $stmt = $pdo->prepare("INSERT INTO asistencias (PERSONA_ID, CULTO_ID, PRIMERA_VEZ, USUARIO_ID) VALUES (?, ?, 0, ?)");
                 foreach ($asistencias as $persona_id) {
                     $stmt->execute([$persona_id, $culto_id, $_SESSION['usuario_id'] ?? 1]);
+                    // Registrar en asistencias_servidores si es servidor activo y hay turno para este culto
+                    if ($turnoId !== null) {
+                        $stmtServ = $pdo->prepare("SELECT 1 FROM servidores WHERE ID_PERSONA = ? AND (ESTADO = 1 OR ESTADO IS NULL)");
+                        $stmtServ->execute([$persona_id]);
+                        if ($stmtServ->fetch()) {
+                            $stmtIns = $pdo->prepare("INSERT INTO asistencias_servidores (ID_TURNO, ID_PERSONA, ID_USUARIO) VALUES (?, ?, ?)");
+                            $stmtIns->execute([$turnoId, $persona_id, $_SESSION['usuario_id'] ?? 1]);
+                        }
+                    }
                 }
             }
             

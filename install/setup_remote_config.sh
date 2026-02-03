@@ -1,7 +1,11 @@
 #!/bin/bash
 
 # Script para configurar la base de datos en el servidor remoto
-# Uso: ./setup_remote_config.sh
+# Uso: ./install/setup_remote_config.sh (desde la raíz del proyecto)
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+cd "$ROOT_DIR" || exit 1
 
 echo "🔧 Configurando base de datos para servidor remoto..."
 
@@ -42,6 +46,6 @@ echo "🧪 Para probar la conexión, ejecuta:"
 echo "   php -r \"include 'config.php'; echo 'Configuración cargada correctamente\n';\""
 echo ""
 echo "⚠️  IMPORTANTE: Después de verificar que funciona, elimina este script:"
-echo "   rm setup_remote_config.sh"
+echo "   rm install/setup_remote_config.sh"
 echo ""
 echo "🎯 La aplicación debería funcionar ahora con la base de datos remota"

@@ -3,15 +3,17 @@
  * Script de configuración de la base de datos
  * Este archivo te permite configurar fácilmente las credenciales
  * de la base de datos en el servidor remoto
+ * Ubicado en install/; config.php está en la raíz del proyecto.
  */
+$configPath = dirname(__DIR__) . '/config.php';
 
 // Verificar si ya existe config.php
-if (file_exists('config.php')) {
+if (file_exists($configPath)) {
     echo "<h2>Configuración Actual</h2>";
     echo "<p>El archivo <code>config.php</code> ya existe.</p>";
     
     // Leer configuración actual
-    $currentConfig = file_get_contents('config.php');
+    $currentConfig = file_get_contents($configPath);
     echo "<h3>Contenido Actual:</h3>";
     echo "<pre>" . htmlspecialchars($currentConfig) . "</pre>";
     
@@ -33,9 +35,9 @@ if (isset($_GET['action'])) {
     
     switch ($action) {
         case 'backup':
-            if (file_exists('config.php')) {
-                $backupName = 'config_backup_' . date('Y-m-d_H-i-s') . '.php';
-                if (copy('config.php', $backupName)) {
+            if (file_exists($configPath)) {
+                $backupName = dirname(__DIR__) . '/config_backup_' . date('Y-m-d_H-i-s') . '.php';
+                if (copy($configPath, $backupName)) {
                     echo "<div class='alert alert-success'>✅ Backup creado: <code>$backupName</code></div>";
                 } else {
                     echo "<div class='alert alert-danger'>❌ Error al crear backup</div>";
@@ -62,11 +64,12 @@ if (isset($_GET['action'])) {
 }
 
 function showConfigForm() {
+    global $configPath;
     $currentConfig = [];
     
-    if (file_exists('config.php')) {
+    if (file_exists($configPath)) {
         // Leer configuración actual
-        include 'config.php';
+        include $configPath;
         $currentConfig = [
             'DB_HOST' => defined('DB_HOST') ? DB_HOST : '',
             'DB_NAME' => defined('DB_NAME') ? DB_NAME : '',
@@ -103,7 +106,7 @@ function showConfigForm() {
     
     echo "<div class='mb-3'>";
     echo "<button type='submit' class='btn btn-primary'>Guardar Configuración</button>";
-    echo " <a href='setup_config.php' class='btn btn-secondary'>Cancelar</a>";
+    echo " <a href='install/setup_config.php' class='btn btn-secondary'>Cancelar</a>";
     echo "</div>";
     echo "</form>";
     
@@ -142,8 +145,8 @@ define('APP_VERSION', '1.0.0');
 ?>
 ";
         
-        // Guardar archivo
-        if (file_put_contents('config.php', $configContent)) {
+        // Guardar archivo (en la raíz del proyecto)
+        if (file_put_contents($configPath, $configContent)) {
             echo "<div class='alert alert-success'>✅ Archivo <code>config.php</code> guardado exitosamente</div>";
             echo "<p><a href='?action=test'>Probar conexión</a></p>";
         } else {
@@ -153,13 +156,14 @@ define('APP_VERSION', '1.0.0');
 }
 
 function testCurrentConnection() {
-    if (!file_exists('config.php')) {
+    global $configPath;
+    if (!file_exists($configPath)) {
         echo "<div class='alert alert-warning'>⚠️ No existe archivo de configuración</div>";
         return;
     }
     
     try {
-        include 'config.php';
+        include $configPath;
         
         if (!defined('DB_HOST') || !defined('DB_NAME') || !defined('DB_USER') || !defined('DB_PASS')) {
             echo "<div class='alert alert-danger'>❌ Configuración incompleta</div>";
@@ -207,7 +211,7 @@ define('APP_VERSION', '1.0.0');
 // Las funciones se manejan en includes/auth_functions.php
 ?>
 ";
-        file_put_contents('config.php', $configContent);
+        file_put_contents($configPath, $configContent);
         echo "<div class='alert alert-success'>✅ Configuración local aplicada</div>";
         
     } elseif ($preset === 'remote') {
@@ -226,11 +230,11 @@ define('APP_VERSION', '1.0.0');
 // Las funciones se manejan en includes/auth_functions.php
 ?>
 ";
-        file_put_contents('config.php', $configContent);
+        file_put_contents($configPath, $configContent);
         echo "<div class='alert alert-success'>✅ Configuración remota aplicada</div>";
     }
     
-    echo "<p><a href='setup_config.php'>Volver al inicio</a></p>";
+    echo "<p><a href='install/setup_config.php'>Volver al inicio</a></p>";
 }
 ?>
 

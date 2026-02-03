@@ -227,10 +227,10 @@ function Set-Database {
                 Write-Warning "No se pudo crear la base de datos. Verifica las credenciales."
             }
             
-            # Ejecutar script SQL si existe
-            if (Test-Path "install.sql") {
-                Write-Info "Ejecutando script de instalación SQL..."
-                mysql -h $DB_HOST -u $DB_USER -p$DB_PASS $DB_NAME < install.sql 2>$null
+            # Ejecutar script SQL (modelo completo: usuarios, personas, cultos, asistencias, servidores, turnos, módulos, etc.)
+            if (Test-Path "install/install.sql") {
+                Write-Info "Ejecutando script de instalación SQL (modelo completo)..."
+                mysql -h $DB_HOST -u $DB_USER -p$DB_PASS $DB_NAME < install/install.sql 2>$null
                 
                 if ($LASTEXITCODE -eq 0) {
                     Write-Info "Script SQL ejecutado correctamente"
@@ -277,7 +277,7 @@ function Show-FinalInfo {
     Write-Host "Próximos pasos:"
     Write-Host "1. Accede al sistema y cambia la contraseña por defecto"
     Write-Host "2. Configura HTTPS si es posible"
-    Write-Host "3. Elimina el archivo install.php por seguridad"
+    Write-Host "3. Elimina la carpeta install/ o install/install.php por seguridad"
     Write-Host "4. Haz un backup inicial de la base de datos"
     Write-Host ""
     Write-Host "Para hacer backup de la base de datos:"

@@ -35,6 +35,14 @@ El **Sistema de Control de Asistencias (CDA)** es una aplicación web desarrolla
 - Análisis de tendencias
 - Exportación de datos
 
+### 🙏 Módulo Servidores
+- Alta, baja y reincorporación de servidores
+- Turnos de servidores por fecha y tipo (Estudio Bíblico, Oración, Central, etc.)
+- Asignación de servidores a turnos con roles (Pasillo, Puerta, Altar, Aseo, Evangelismo)
+- Toma de asistencias por turno; sincronización automática con asistencias de cultos
+- Creación automática de turnos al crear cultos compatibles
+- Ver [MODULO_SERVIDORES.md](documentacion/MODULO_SERVIDORES.md) para detalle completo
+
 ### 🔒 Seguridad y Usuarios
 - Sistema de autenticación robusto
 - Gestión de roles y permisos
@@ -47,18 +55,20 @@ El **Sistema de Control de Asistencias (CDA)** es una aplicación web desarrolla
 
 #### Linux/macOS
 ```bash
-# Descargar e instalar automáticamente
-wget https://raw.githubusercontent.com/problesj/siscda/main/install_github.sh
-chmod +x install_github.sh
-./install_github.sh
+# Clonar y ejecutar instalador (los scripts de instalación están en install/)
+git clone https://github.com/problesj/siscda.git
+cd siscda
+chmod +x install/install_github.sh
+./install/install_github.sh
 ```
 
 #### Windows
 ```powershell
-# Descargar e instalar automáticamente
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/problesj/siscda/main/install_github.ps1" -OutFile "install_github.ps1"
+# Clonar y ejecutar instalador
+git clone https://github.com/problesj/siscda.git
+cd siscda
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-.\install_github.ps1
+.\install\install_github.ps1
 ```
 
 ### Opción 2: Instalación Manual
@@ -71,26 +81,27 @@ cd siscda
 cp config.example.php config.php
 # Editar config.php con tus credenciales
 
-# Ejecutar script SQL
-mysql -u usuario -p cda_base < install.sql
+# Ejecutar script SQL (modelo completo en install/install.sql)
+mysql -u usuario -p cda_base < install/install.sql
 ```
 
 ### Opción 3: Instalación con Scripts Generales
 
 #### Linux/macOS
 ```bash
-# Descargar script de instalación
-wget https://raw.githubusercontent.com/problesj/siscda/main/install.sh
-chmod +x install.sh
-sudo ./install.sh
+# Clonar y ejecutar (scripts en install/)
+git clone https://github.com/problesj/siscda.git
+cd siscda
+chmod +x install/install.sh
+sudo ./install/install.sh
 ```
 
 #### Windows
 ```powershell
-# Descargar script de instalación
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/problesj/siscda/main/install.ps1" -OutFile "install.ps1"
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-.\install.ps1
+# Clonar y ejecutar
+git clone https://github.com/problesj/siscda.git
+cd siscda
+.\install\install.ps1
 ```
 
 ## 📋 Requisitos del Sistema
@@ -118,21 +129,24 @@ Los scripts de instalación configuran automáticamente los permisos correctos p
 ```
 siscda/
 ├── assets/           # Archivos estáticos (CSS, JS, imágenes)
-├── includes/         # Archivos de inclusión PHP
-├── modules/          # Módulos de la aplicación
+├── documentacion/    # Documentación del proyecto
+│   ├── MANUAL_INSTALACION.md
+│   ├── README_GITHUB.md
+│   ├── MODULO_SERVIDORES.md
+│   └── ...
+├── includes/        # Archivos de inclusión PHP
+├── install/         # Scripts de instalación
+│   ├── install.sql
+│   ├── install.php
+│   ├── install_github.sh
+│   └── ...
+├── modules/         # Módulos de la aplicación
 ├── config.php       # Configuración principal
 ├── index.php        # Punto de entrada
-├── auth.php         # Autenticación de usuarios
 ├── dashboard.php    # Panel principal
-├── install.sql      # Estructura de la base de datos
-├── setup_database.sh # Script para configurar BD en servidor remoto
-├── install_github.sh # Instalador automático para Linux/macOS
-├── install_github.ps1 # Instalador automático para Windows
-├── install.sh       # Instalador general para Linux/macOS
-├── install.ps1      # Instalador general para Windows
-├── backup_restore.php # Script de backup y restauración
-├── .htaccess.example # Configuración de Apache de ejemplo
-└── config.example.php # Archivo de configuración de ejemplo
+├── backup_restore.php
+├── .htaccess.example
+└── config.example.php
 ```
 
 ## 🎯 Funcionalidades Principales
@@ -140,6 +154,7 @@ siscda/
 - 👥 **Gestión de Personas** - Registro y administración de miembros
 - 📅 **Registro de Cultos** - Programación y registro de eventos
 - ✅ **Control de Asistencias** - Marcado y seguimiento de presencia
+- 🙏 **Servidores** - Turnos, asignaciones y asistencias de servidores (ver [MODULO_SERVIDORES.md](documentacion/MODULO_SERVIDORES.md))
 - 📊 **Reportes Avanzados** - Estadísticas y análisis detallados
 - 👨‍👩‍👧‍👦 **Grupos Familiares** - Organización por familias
 - 👤 **Sistema de Usuarios** - Gestión de roles y permisos
@@ -197,15 +212,16 @@ php backup_restore.php list
 ### Configuración de Base de Datos en Servidor Remoto
 ```bash
 # Usar el script de configuración automática
-chmod +x setup_database.sh
-sudo ./setup_database.sh
+chmod +x install/setup_database.sh
+sudo ./install/setup_database.sh
 ```
 
 ## 📚 Documentación Completa
 
-Para más detalles, consulta:
-- `MANUAL_INSTALACION.md` - Guía completa de instalación y configuración
-- `README_GITHUB.md` - Instrucciones específicas para instalación desde GitHub
+Para más detalles, consulta la carpeta **documentacion/**:
+- [MANUAL_INSTALACION.md](documentacion/MANUAL_INSTALACION.md) - Guía completa de instalación y configuración
+- [README_GITHUB.md](documentacion/README_GITHUB.md) - Instrucciones específicas para instalación desde GitHub
+- [MODULO_SERVIDORES.md](documentacion/MODULO_SERVIDORES.md) - Funciones y uso del módulo de Servidores
 
 ## 🤝 Contribuciones
 
@@ -222,6 +238,9 @@ Las contribuciones son bienvenidas. Por favor:
 Este proyecto está bajo la Licencia MIT. Consulte el archivo `LICENSE` para más detalles.
 
 ## 🔄 Changelog
+
+### v1.2.0
+- **Módulo Servidores**: alta/baja y reincorporación de servidores, turnos por tipo y fecha, asignación de roles, asistencias de servidores con sincronización a asistencias de cultos, creación automática de turnos al crear cultos.
 
 ### v1.1.0
 - Script `setup_database.sh` para configuración automática de BD

@@ -42,6 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $stmt = $pdo->prepare("INSERT INTO ofrendas (monto, fecha_ofrenda, id_culto, fecha_modificacion, `20000`, `10000`, `5000`, `2000`, `1000`, `500`, `100`, `50`, `10`) VALUES (0, ?, ?, NOW(), 0, 0, 0, 0, 0, 0, 0, 0, 0)");
                 $stmt->execute([$fecha, $cultoId]);
                 
+                // Crear automáticamente el turno de servidor del mismo tipo (solo para tipos que requieren culto)
+                $tiposCultoConTurno = ['Estudio Bíblico', 'Oración', 'Central', 'Acción de Gracias', 'Hageo', 'Otro'];
+                if (in_array($tipo_culto, $tiposCultoConTurno, true)) {
+                    $stmt = $pdo->prepare("INSERT INTO turnos_servidores (TIPO_TURNO, FECHA_TURNO, OBSERVACIONES, FECHA_CREACION, FECHA_ACTUALIZACION) VALUES (?, ?, ?, NOW(), NOW())");
+                    $stmt->execute([$tipo_culto, $fecha, $observaciones]);
+                }
+                
                 $pdo->commit();
                 $_SESSION['success'] = 'Culto creado exitosamente';
             } catch (PDOException $e) {
@@ -114,18 +121,50 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             header('Location: cultos.php');
             exit();
         }
-        $id = $_GET['id'];
-        
+        $id = (int)$_GET['id'];
+        if (!$id) {
+            $_SESSION['error'] = 'ID de culto no válido';
+            header('Location: cultos.php');
+            exit();
+        }
         try {
             $pdo = conectarDB();
+            $pdo->beginTransaction();
+            // Obtener fecha y tipo del culto para borrar el turno asociado
+            $stmt = $pdo->prepare("SELECT FECHA, TIPO_CULTO FROM cultos WHERE ID = ?");
+            $stmt->execute([$id]);
+            $culto = $stmt->fetch(PDO::FETCH_ASSOC);
+            // 1. Asistencias del culto
+            $stmt = $pdo->prepare("DELETE FROM asistencias WHERE CULTO_ID = ?");
+            $stmt->execute([$id]);
+            // 2. Asistencias de visitas del culto
+            $stmt = $pdo->prepare("DELETE FROM asistencias_visitas WHERE CULTO_ID = ?");
+            $stmt->execute([$id]);
+            // 3. Ofrenda(s) del culto
+            $stmt = $pdo->prepare("DELETE FROM ofrendas WHERE id_culto = ?");
+            $stmt->execute([$id]);
+            // 4. Turno de servidor del mismo tipo y fecha (y sus dependencias)
+            if ($culto) {
+                $stmt = $pdo->prepare("SELECT ID FROM turnos_servidores WHERE FECHA_TURNO = ? AND TIPO_TURNO = ?");
+                $stmt->execute([$culto['FECHA'], $culto['TIPO_CULTO']]);
+                while ($turno = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                    $turnoId = (int)$turno['ID'];
+                    $pdo->prepare("DELETE FROM asistencias_servidores WHERE ID_TURNO = ?")->execute([$turnoId]);
+                    $pdo->prepare("DELETE FROM turnos_asignados WHERE ID_TURNO = ?")->execute([$turnoId]);
+                    $pdo->prepare("DELETE FROM turnos_servidores WHERE ID = ?")->execute([$turnoId]);
+                }
+            }
+            // 5. Culto
             $stmt = $pdo->prepare("DELETE FROM cultos WHERE ID = ?");
             $stmt->execute([$id]);
-            
-            $_SESSION['success'] = 'Culto eliminado exitosamente';
+            $pdo->commit();
+            $_SESSION['success'] = 'Culto eliminado exitosamente (incl. ofrenda y turno asociados)';
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $_SESSION['error'] = 'Error: ' . $e->getMessage();
         }
-        
         header('Location: cultos.php');
         exit();
         

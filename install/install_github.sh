@@ -204,10 +204,10 @@ setup_database() {
             print_warning "No se pudo crear la base de datos. Verifica las credenciales."
         fi
         
-        # Ejecutar script SQL si existe
-        if [ -f "install.sql" ]; then
-            print_message "Ejecutando script de instalación SQL..."
-            if mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < install.sql 2>/dev/null; then
+        # Ejecutar script SQL (modelo completo: usuarios, personas, cultos, asistencias, servidores, turnos, módulos, etc.)
+        if [ -f "install/install.sql" ]; then
+            print_message "Ejecutando script de instalación SQL (modelo completo)..."
+            if mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < install/install.sql 2>/dev/null; then
                 print_message "Script SQL ejecutado correctamente"
             else
                 print_warning "Error al ejecutar script SQL. Verifica la conexión."
@@ -251,7 +251,7 @@ show_final_info() {
     echo "Próximos pasos:"
     echo "1. Accede al sistema y cambia la contraseña por defecto"
     echo "2. Configura HTTPS si es posible"
-    echo "3. Elimina el archivo install.php por seguridad"
+    echo "3. Elimina la carpeta install/ o install/install.php por seguridad"
     echo "4. Haz un backup inicial de la base de datos"
     echo
     echo "Para hacer backup de la base de datos:"

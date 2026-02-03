@@ -35,6 +35,7 @@ try {
         'Usuarios',
         'Personas',
         'Cultos',
+        'Servidores',
         'Asistencias',
         'Reportes',
         'Ofrendas',

@@ -207,12 +207,12 @@ configure_application() {
     fi
     
     # Importar estructura de base de datos
-    if [[ -f "install.sql" ]]; then
+    if [[ -f "install/install.sql" ]]; then
         print_status "Importando estructura de base de datos..."
-        mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < install.sql
+        mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < install/install.sql
         print_success "Estructura de base de datos importada"
     else
-        print_warning "Archivo install.sql no encontrado"
+        print_warning "Archivo install/install.sql no encontrado"
     fi
 }
 

@@ -2560,46 +2560,52 @@ function agregarVisitaPersona(visitaId) {
 }
 
 function filtrarVisitas() {
-    const busqueda = document.getElementById('searchInputVisitas').value.toLowerCase();
+    const inputVisitas = document.getElementById('searchInputVisitas');
     const estadoBusqueda = document.getElementById('estadoBusquedaVisitas');
-    
-    if (busqueda.trim() === '') {
+    if (!inputVisitas) return;
+    const busqueda = (inputVisitas.value || '').toLowerCase().trim();
+
+    if (busqueda === '') {
         datosFiltradosVisitas = [...datosVisitas];
-        estadoBusqueda.style.display = 'none';
+        if (estadoBusqueda) estadoBusqueda.style.display = 'none';
     } else {
         datosFiltradosVisitas = datosVisitas.filter(visita => {
-            const nombres = (visita.nombres || '').toLowerCase();
-            const apellidos = (visita.apellidos || '').toLowerCase();
-            const observaciones = (visita.observaciones || '').toLowerCase();
+            const nombres = (visita.NOMBRES || '').toLowerCase();
+            const apellidos = (visita.APELLIDOS || '').toLowerCase();
+            const observaciones = (visita.OBSERVACIONES || '').toLowerCase();
             const fechaCulto = (visita.fecha_culto || '').toLowerCase();
-            
-            return nombres.includes(busqueda) || 
-                   apellidos.includes(busqueda) || 
-                   observaciones.includes(busqueda) || 
-                   fechaCulto.includes(busqueda);
+            const tipoCulto = (visita.tipo_culto || '').toLowerCase();
+            const id = String(visita.id != null ? visita.id : '');
+            return nombres.includes(busqueda) ||
+                   apellidos.includes(busqueda) ||
+                   observaciones.includes(busqueda) ||
+                   fechaCulto.includes(busqueda) ||
+                   tipoCulto.includes(busqueda) ||
+                   id.includes(busqueda);
         });
-        estadoBusqueda.style.display = 'block';
+        if (estadoBusqueda) estadoBusqueda.style.display = 'block';
     }
-    
+
     paginaActualVisitas = 1;
     mostrarVisitas(datosFiltradosVisitas);
     actualizarInfoPaginacionVisitas();
 }
 
 function cambiarItemsPorPaginaVisitas() {
-    itemsPorPaginaVisitas = parseInt(document.getElementById('itemsPorPaginaVisitas').value);
+    const sel = document.getElementById('itemsPorPaginaVisitas');
+    if (sel) itemsPorPaginaVisitas = parseInt(sel.value, 10) || 25;
     paginaActualVisitas = 1;
     mostrarVisitas(datosFiltradosVisitas);
     actualizarInfoPaginacionVisitas();
 }
 
 function actualizarInfoPaginacionVisitas() {
+    const infoEl = document.getElementById('infoRegistrosVisitas');
+    if (!infoEl) return;
     const totalRegistros = datosFiltradosVisitas.length;
     const inicio = (paginaActualVisitas - 1) * itemsPorPaginaVisitas + 1;
     const fin = Math.min(paginaActualVisitas * itemsPorPaginaVisitas, totalRegistros);
-    
-    document.getElementById('infoRegistrosVisitas').textContent = 
-        `Mostrando ${inicio} a ${fin} de ${totalRegistros} registros`;
+    infoEl.textContent = `Mostrando ${inicio} a ${fin} de ${totalRegistros} registros`;
 }
 
 function exportarVisitasExcel() {
@@ -2708,6 +2714,7 @@ function procesarAgregarVisitaPersona(event) {
             
             fetch('personas_actions.php', {
                 method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 body: formData
             })
             .then(response => {
@@ -2921,6 +2928,7 @@ function procesarFusionVisita() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: `action=fusionar_visita_persona&visita_id=${visitaId}&persona_id=${personaId}`
             })

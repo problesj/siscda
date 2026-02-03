@@ -13,6 +13,15 @@ verificarAccesoModulo('Personas');
 // Verificar si el usuario es Administrador del módulo
 $esAdministrador = esAdministradorModulo($_SESSION['usuario_id'], 'Personas');
 
+// Normalizar SEXO: la columna es ENUM('Masculino','Femenino'); cualquier otro valor se guarda como NULL
+function normalizarSexo($valor) {
+    $v = trim((string)($valor ?? ''));
+    if ($v === 'Masculino' || $v === 'Femenino') {
+        return $v;
+    }
+    return null;
+}
+
 // Obtener la acción solicitada
 $action = $_REQUEST['action'] ?? '';
     
@@ -78,7 +87,7 @@ $action = $_REQUEST['action'] ?? '';
                 'NOMBRES' => $_POST['nombres'] ?? '',
                 'APELLIDO_PATERNO' => $_POST['apellido_paterno'] ?? '',
                 'APELLIDO_MATERNO' => $_POST['apellido_materno'] ?? null,
-                'SEXO' => $_POST['sexo'] ?? null,
+                'SEXO' => normalizarSexo($_POST['sexo'] ?? null),
                 'FECHA_NACIMIENTO' => $_POST['fecha_nacimiento'] ?: null,
                 'TELEFONO' => $_POST['telefono'] ?? null,
                 'FAMILIA' => $_POST['familia'] ?? null,
@@ -140,7 +149,7 @@ $action = $_REQUEST['action'] ?? '';
                 'NOMBRES' => $_POST['nombres'] ?? '',
                 'APELLIDO_PATERNO' => $_POST['apellido_paterno'] ?? '',
                 'APELLIDO_MATERNO' => $_POST['apellido_materno'] ?? null,
-                'SEXO' => $_POST['sexo'] ?? null,
+                'SEXO' => normalizarSexo($_POST['sexo'] ?? null),
                 'FECHA_NACIMIENTO' => $_POST['fecha_nacimiento'] ?: null,
                 'TELEFONO' => $_POST['telefono'] ?? null,
                 'FAMILIA' => $_POST['familia'] ?? null,
@@ -655,7 +664,7 @@ $action = $_REQUEST['action'] ?? '';
                 $nombres,
                 $apellido_paterno,
                 trim($_POST['apellido_materno'] ?? ''),
-                $_POST['sexo'] ?? null,
+                normalizarSexo($_POST['sexo'] ?? null),
                 $fecha_nacimiento,
                 trim($_POST['telefono'] ?? ''),
                 trim($_POST['email'] ?? ''),
@@ -1151,9 +1160,15 @@ $action = $_REQUEST['action'] ?? '';
 }
 
 } catch (Exception $e) {
+    $esAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+    if ($esAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        exit();
+    }
     $_SESSION['error'] = $e->getMessage();
-header('Location: personas.php');
-exit();
+    header('Location: personas.php');
+    exit();
 }
 
 /**
