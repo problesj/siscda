@@ -339,7 +339,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
     
-    $rolesPermitidos = ['Pasillo', 'Puerta', 'Altar', 'Aseo', 'Evangelismo'];
+    $rolesPermitidos = ['Pasillo', 'Puerta', 'Altar', 'Negocio', 'Aseo', 'Evangelismo', 'Otro'];
     $tiposTurnoQueRequierenCulto = ['Estudio Bíblico', 'Oración', 'Central', 'Acción de Gracias', 'Hageo', 'Otro'];
     
     if ($action === 'crear_turno') {

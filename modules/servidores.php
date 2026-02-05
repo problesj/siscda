@@ -338,8 +338,10 @@ include '../includes/header.php';
                                     <option value="Pasillo">Pasillo</option>
                                     <option value="Puerta">Puerta</option>
                                     <option value="Altar">Altar</option>
+                                    <option value="Negocio">Negocio</option>
                                     <option value="Aseo">Aseo</option>
                                     <option value="Evangelismo">Evangelismo</option>
+                                    <option value="Otro">Otro</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
@@ -430,7 +432,7 @@ document.getElementById('btnNuevoServidor').addEventListener('click', function()
     document.getElementById('buscarPersona').focus();
 });
 
-const ROLES_TURNO = ['Pasillo', 'Puerta', 'Altar', 'Aseo', 'Evangelismo'];
+const ROLES_TURNO = ['Pasillo', 'Puerta', 'Altar', 'Negocio', 'Aseo', 'Evangelismo', 'Otro'];
 let asignacionesTurno = [];
 let servidoresActivosTurno = [];
 
