@@ -28,13 +28,15 @@
             
             // Mapeo de módulos a URLs e iconos
             $modulosDisponibles = [
-                'Usuarios' => ['url' => '/modules/usuarios.php', 'icono' => 'fa-users', 'clase' => 'usuarios'],
-                'Personas' => ['url' => '/modules/personas.php', 'icono' => 'fa-user-friends', 'clase' => 'personas'],
-                'Cultos' => ['url' => '/modules/cultos.php', 'icono' => 'fa-church', 'clase' => 'cultos'],
-                'Asistencias' => ['url' => '/modules/asistencias.php', 'icono' => 'fa-clipboard-check', 'clase' => 'asistencias'],
-                'Reportes' => ['url' => '/modules/reportes.php', 'icono' => 'fa-chart-bar', 'clase' => 'reportes'],
-                'Ofrendas' => ['url' => '/modules/ofrendas.php', 'icono' => 'fa-money-bill-alt', 'clase' => 'ofrendas'],
-                'Diezmos' => ['url' => '/modules/diezmos.php', 'icono' => 'fa-coins', 'clase' => 'diezmos']
+                'Dashboard'   => ['url' => '/dashboard.php',         'icono' => 'fa-tachometer-alt', 'clase' => 'dashboard'],
+                'Asistencias' => ['url' => '/modules/asistencias.php','icono' => 'fa-clipboard-check','clase' => 'asistencias'],
+                'Cultos'      => ['url' => '/modules/cultos.php',    'icono' => 'fa-church',          'clase' => 'cultos'],
+                'Diezmos'     => ['url' => '/modules/diezmos.php',   'icono' => 'fa-coins',           'clase' => 'diezmos'],
+                'Ofrendas'    => ['url' => '/modules/ofrendas.php',  'icono' => 'fa-money-bill-alt',  'clase' => 'ofrendas'],
+                'Personas'    => ['url' => '/modules/personas.php',  'icono' => 'fa-user-friends',    'clase' => 'personas'],
+                'Reportes'    => ['url' => '/modules/reportes.php',  'icono' => 'fa-chart-bar',       'clase' => 'reportes'],
+                'Servidores'  => ['url' => '/modules/servidores.php','icono' => 'fa-hands-helping',   'clase' => 'servidores'],
+                'Usuarios'    => ['url' => '/modules/usuarios.php',  'icono' => 'fa-users',           'clase' => 'usuarios'],
             ];
             
             // Mostrar módulos a los que el usuario tiene acceso

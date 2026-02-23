@@ -111,9 +111,9 @@
     font-weight: bold !important;
 }
 
-/* Estilos adicionales para forzar visibilidad */
+/* Estilos adicionales para forzar visibilidad (solo botón del navbar) */
 #headerSidebarToggle,
-.nav-item:first-child {
+.navbar .nav-item:first-child {
     display: flex !important;
     visibility: visible !important;
     opacity: 1 !important;
@@ -123,7 +123,7 @@
 }
 
 /* Asegurar que el contenedor del botón sea visible */
-.nav-item:first-child {
+.navbar .nav-item:first-child {
     display: flex !important;
     visibility: visible !important;
     opacity: 1 !important;

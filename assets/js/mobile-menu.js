@@ -25,9 +25,9 @@ class MobileMenu {
         if (this.overlay) {
             this.overlay.style.display = 'none';
         }
-        if (this.fab) {
-            this.fab.style.display = 'block';
-        }
+        // El FAB se controla principalmente con CSS (solo móvil); aquí nos
+        // aseguramos de que nunca quede oculto por lógica previa.
+        if (this.fab) this.fab.style.display = 'block';
         
         // Restaurar scroll
         document.body.style.overflow = '';
@@ -83,11 +83,6 @@ class MobileMenu {
         
         // Bloquear scroll del body
         document.body.style.overflow = 'hidden';
-        
-        // Ocultar botón flotante
-        if (this.fab) {
-            this.fab.style.display = 'none';
-        }
         
         console.log('Menú móvil abierto exitosamente');
     }

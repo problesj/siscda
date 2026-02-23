@@ -43,26 +43,17 @@ $baseUrl = getBaseUrl();
     
     <!-- Estilos para el botón del sidebar -->
     <style>
-        /* Asegurar que el botón del sidebar sea visible */
-        #headerSidebarToggle {
+        /* Botón del menú lateral visible en desktop */
+        .navbar #headerSidebarToggle,
+        .navbar .nav-item:first-child {
             display: flex !important;
             visibility: visible !important;
             opacity: 1 !important;
         }
-        
-        .nav-item:first-child {
-            display: flex !important;
-            visibility: visible !important;
-            opacity: 1 !important;
-        }
-        
-        /* Ocultar botón del header en móvil */
+        /* Ocultar botón del menú lateral solo en móvil (en móvil se usa el FAB del menú) */
         @media (max-width: 768px) {
-            #headerSidebarToggle {
-                display: none !important;
-            }
-            
-            .nav-item:first-child {
+            .navbar #headerSidebarToggle,
+            .navbar .nav-item:first-child {
                 display: none !important;
             }
         }

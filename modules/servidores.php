@@ -32,20 +32,28 @@ include '../includes/header.php';
     <?php endif; ?>
 </div>
 
-<!-- Pestañas -->
-<ul class="nav nav-tabs" id="servidoresTabs" role="tablist">
-    <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="tab-servidores" data-bs-toggle="tab" data-bs-target="#panel-servidores" type="button" role="tab"><i class="fas fa-user-friends"></i> Servidores</button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="tab-turnos" data-bs-toggle="tab" data-bs-target="#panel-turnos" type="button" role="tab"><i class="fas fa-calendar-alt"></i> Turnos Servidores</button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="tab-asistencias" data-bs-toggle="tab" data-bs-target="#panel-asistencias" type="button" role="tab"><i class="fas fa-clipboard-check"></i> Asistencias Servidores</button>
-    </li>
-</ul>
+<!-- Pestañas (scroll horizontal en móvil) -->
+<div class="nav-tabs-wrapper mb-0">
+    <ul class="nav nav-tabs flex-nowrap overflow-auto" id="servidoresTabs" role="tablist" style="-webkit-overflow-scrolling: touch;">
+        <li class="nav-item flex-shrink-0" role="presentation">
+            <button class="nav-link active" id="tab-servidores" data-bs-toggle="tab" data-bs-target="#panel-servidores" type="button" role="tab"><i class="fas fa-user-friends"></i> Servidores</button>
+        </li>
+        <li class="nav-item flex-shrink-0" role="presentation">
+            <button class="nav-link" id="tab-turnos" data-bs-toggle="tab" data-bs-target="#panel-turnos" type="button" role="tab"><i class="fas fa-calendar-alt"></i> Turnos</button>
+        </li>
+        <li class="nav-item flex-shrink-0" role="presentation">
+            <button class="nav-link" id="tab-asistencias" data-bs-toggle="tab" data-bs-target="#panel-asistencias" type="button" role="tab"><i class="fas fa-clipboard-check"></i> Asistencias</button>
+        </li>
+    </ul>
+</div>
 
 <style>
+.nav-tabs-wrapper { border-bottom: 1px solid #dee2e6; }
+.nav-tabs-wrapper .nav-tabs { border-bottom: 0; }
+.nav-tabs-wrapper .nav-link { white-space: nowrap; }
+@media (max-width: 768px) {
+    .nav-tabs-wrapper .nav-tabs { padding-bottom: 2px; }
+}
 .sort-buttons-servidores { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 1rem; }
 .sort-buttons-servidores .btn-group { border: 1px solid #0d6efd; border-radius: 0.375rem; overflow: hidden; }
 .sort-buttons-servidores .btn-sort-col { border-radius: 0; border-right: 1px solid #0d6efd; background: #e7f1ff; color: #0d6efd; font-size: 0.9rem; }
