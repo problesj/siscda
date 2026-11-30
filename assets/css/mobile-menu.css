@@ -175,6 +175,18 @@
     background-color: #117a8b !important;
 }
 
+.mobile-menu-category.radio {
+    --category-color: #e8590c;
+    --category-color-dark: #b8460a;
+    background: linear-gradient(135deg, #e8590c 0%, #b8460a 100%) !important;
+    background-color: #e8590c !important;
+}
+
+.mobile-menu-category.radio:hover {
+    background: linear-gradient(135deg, #b8460a 0%, #8f3608 100%) !important;
+    background-color: #b8460a !important;
+}
+
 .mobile-menu-category.perfil {
     --category-color: #6c757d;
     --category-color-dark: #545b62;

@@ -14,7 +14,8 @@ $modulosDisponibles = [
     'Asistencias' => ['url' => '/siscda/modules/asistencias.php', 'icono' => 'fa-clipboard-check'],
     'Reportes' => ['url' => '/siscda/modules/reportes.php', 'icono' => 'fa-chart-bar'],
     'Ofrendas' => ['url' => '/siscda/modules/ofrendas.php', 'icono' => 'fa-money-bill-alt'],
-    'Diezmos' => ['url' => '/siscda/modules/diezmos.php', 'icono' => 'fa-coins']
+    'Diezmos' => ['url' => '/siscda/modules/diezmos.php', 'icono' => 'fa-coins'],
+    'Radio' => ['url' => '/siscda/modules/radio.php', 'icono' => 'fa-broadcast-tower']
 ];
 ?>
 
@@ -37,7 +38,7 @@ $modulosDisponibles = [
             
             <?php 
             // Ordenar módulos según el orden deseado
-            $ordenModulos = ['Usuarios', 'Personas', 'Cultos', 'Servidores', 'Asistencias', 'Reportes', 'Ofrendas', 'Diezmos'];
+            $ordenModulos = ['Usuarios', 'Personas', 'Cultos', 'Servidores', 'Asistencias', 'Reportes', 'Ofrendas', 'Diezmos', 'Radio'];
             $modulosOrdenados = [];
             
             // Primero agregar módulos en el orden especificado
