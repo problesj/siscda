@@ -13,7 +13,8 @@ define('RADIO_FTP_HOST', 'sonicpanel.chileservidores.cl');
 define('RADIO_FTP_PORT', 21);
 define('RADIO_FTP_USER', 'zoepr');
 define('RADIO_FTP_PASS', '');          // <- escribir aquí la contraseña
-define('RADIO_FTP_PASIVO', true);       // modo pasivo (recomendado)
+// Modo de transferencia: 'auto' (prueba pasivo, activo y pasivo con IP del host), 'pasivo', 'activo' o 'pasivo_host'
+define('RADIO_FTP_MODO', 'auto');
 define('RADIO_FTP_TIMEOUT', 20);        // segundos
 define('RADIO_FTP_RAIZ', '/');          // carpeta raíz: cada subcarpeta es una lista del AutoDJ
 

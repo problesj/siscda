@@ -130,15 +130,56 @@ function radioFormatoBytes($bytes) {
 
 class RadioFTP {
     private $con = null;
+    private $modo = null;          // 'pasivo' | 'pasivo_host' | 'activo'
+    private $modoConfirmado = false;
     public $latenciaMs = null;
 
-    public function conectar() {
+    const MODOS = ['pasivo', 'activo', 'pasivo_host'];
+
+    /** Modo configurado: 'auto' (prueba pasivo, activo y pasivo con la IP del host) o uno fijo. */
+    private static function modoConfigurado() {
+        $m = strtolower((string)radioCfg('RADIO_FTP_MODO', 'auto'));
+        if (!in_array($m, array_merge(['auto'], self::MODOS), true)) $m = 'auto';
+        // compatibilidad: RADIO_FTP_PASIVO = false fuerza modo activo
+        if ($m === 'auto' && defined('RADIO_FTP_PASIVO') && RADIO_FTP_PASIVO === false) $m = 'activo';
+        return $m;
+    }
+
+    private static function archivoModo() {
+        return rtrim(radioTmpDir(), '/\\') . '/siscda_radio_ftp_modo_' . md5(radioCfg('RADIO_FTP_HOST', '') . radioCfg('RADIO_FTP_USER', '')) . '.txt';
+    }
+
+    /** Último modo que funcionó (se recuerda para no volver a probar en cada petición). */
+    private static function modoRecordado() {
+        $f = self::archivoModo();
+        if (is_readable($f)) {
+            $m = trim((string)@file_get_contents($f));
+            if (in_array($m, self::MODOS, true)) return $m;
+        }
+        return null;
+    }
+
+    private function recordarModo() {
+        if (!$this->modoConfirmado) {
+            $this->modoConfirmado = true;
+            if (self::modoConfigurado() === 'auto') {
+                @file_put_contents(self::archivoModo(), $this->modo);
+            }
+        }
+    }
+
+    public function conectar($modo = null) {
         if (!function_exists('ftp_connect')) {
             throw new Exception('La extensión FTP de PHP no está instalada en el servidor');
         }
         if (!radioConfigurado()) {
             throw new Exception('Falta configurar el FTP de la radio (config_radio.php)');
         }
+        if ($modo === null) {
+            $cfg = self::modoConfigurado();
+            $modo = $cfg !== 'auto' ? $cfg : (self::modoRecordado() ?: self::MODOS[0]);
+        }
+        $this->cerrar();
         $t0 = microtime(true);
         $con = @ftp_connect(RADIO_FTP_HOST, (int)radioCfg('RADIO_FTP_PORT', 21), (int)radioCfg('RADIO_FTP_TIMEOUT', 20));
         if (!$con) {
@@ -148,13 +189,21 @@ class RadioFTP {
             @ftp_close($con);
             throw new Exception('Usuario o contraseña FTP incorrectos');
         }
-        if (radioCfg('RADIO_FTP_PASIVO', true)) {
-            ftp_set_option($con, FTP_USEPASVADDRESS, false);
+        if ($modo === 'activo') {
+            ftp_pasv($con, false);
+        } else {
+            // 'pasivo' usa la IP que entrega el servidor; 'pasivo_host' usa la IP del host (servidores detrás de NAT)
+            ftp_set_option($con, FTP_USEPASVADDRESS, $modo === 'pasivo');
             ftp_pasv($con, true);
         }
+        $this->modo = $modo;
         $this->latenciaMs = (int)round((microtime(true) - $t0) * 1000);
         $this->con = $con;
         return $this;
+    }
+
+    public function modo() {
+        return $this->modo;
     }
 
     public function cerrar() {
@@ -170,8 +219,31 @@ class RadioFTP {
 
     /**
      * Lista una carpeta. Devuelve [['nombre','tipo'=>'dir'|'file','tamano','fecha'], ...]
+     * Si la conexión de datos falla y el modo es automático, prueba los otros modos.
      */
     public function listar($dir) {
+        $items = $this->listarEnModo($dir);
+        if ($items !== false) {
+            $this->recordarModo();
+            return $items;
+        }
+        if (self::modoConfigurado() === 'auto' && !$this->modoConfirmado) {
+            foreach (self::MODOS as $m) {
+                if ($m === $this->modo) continue;
+                $this->conectar($m);
+                $items = $this->listarEnModo($dir);
+                if ($items !== false) {
+                    $this->recordarModo();
+                    return $items;
+                }
+            }
+            @unlink(self::archivoModo());
+            throw new Exception('No se pudo listar la carpeta ' . $dir . ' (se probaron los modos pasivo y activo; revisa el firewall de la VM o del servidor)');
+        }
+        throw new Exception('No se pudo listar la carpeta ' . $dir . ' (modo ' . $this->modo . ')');
+    }
+
+    private function listarEnModo($dir) {
         $items = [];
         $mlsd = function_exists('ftp_mlsd') ? @ftp_mlsd($this->con, $dir) : false;
         if (is_array($mlsd)) {
@@ -193,7 +265,7 @@ class RadioFTP {
         }
         $raw = @ftp_rawlist($this->con, $dir);
         if ($raw === false) {
-            throw new Exception('No se pudo listar la carpeta ' . $dir);
+            return false;
         }
         foreach ($raw as $linea) {
             $item = self::parsearLineaUnix($linea);

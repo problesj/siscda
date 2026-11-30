@@ -14,6 +14,7 @@ require_once dirname(__DIR__) . '/includes/radio_functions.php';
 
 verificarAutenticacion();
 verificarAccesoModulo('Radio');
+@set_time_limit(180);
 
 header('Content-Type: application/json; charset=utf-8');
 

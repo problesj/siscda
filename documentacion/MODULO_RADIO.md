@@ -15,6 +15,7 @@ Acceso: menú lateral → **Radio**.
 1. `composer install` (agrega `james-heinrich/getid3` para leer duraciones; sin él se usa una estimación para MP3).
 2. Copiar `config_radio.example.php` como `config_radio.php` y escribir la contraseña FTP en `RADIO_FTP_PASS`.
    `config_radio.php` está en `.gitignore`: **no subirlo a GitHub**.
+   `RADIO_FTP_MODO` = `auto` prueba pasivo, activo y pasivo con la IP del host, y recuerda el que funcionó (SonicPanel funciona en activo con FileZilla).
 3. Registrar el módulo: `php scripts/inicializar_modulos.php` (crea "Radio" si no existe) y asignar privilegios en **Módulos y Privilegios**.
 4. PHP (`/etc/php/8.3/apache2/php.ini`), para archivos de hasta 30 MB:
    ```
