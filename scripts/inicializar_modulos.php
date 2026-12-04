@@ -39,7 +39,8 @@ try {
         'Asistencias',
         'Reportes',
         'Ofrendas',
-        'Diezmos'
+        'Diezmos',
+        'Radio'
     ];
     
     foreach ($modulos as $modulo) {

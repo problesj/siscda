@@ -2,6 +2,7 @@
 
 # Archivos de configuración sensibles
 config.php
+config_radio.php
 .env
 *.env
 

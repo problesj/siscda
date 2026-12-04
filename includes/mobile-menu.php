@@ -34,6 +34,7 @@
                 'Diezmos'     => ['url' => '/modules/diezmos.php',   'icono' => 'fa-coins',           'clase' => 'diezmos'],
                 'Ofrendas'    => ['url' => '/modules/ofrendas.php',  'icono' => 'fa-money-bill-alt',  'clase' => 'ofrendas'],
                 'Personas'    => ['url' => '/modules/personas.php',  'icono' => 'fa-user-friends',    'clase' => 'personas'],
+                'Radio'       => ['url' => '/modules/radio.php',     'icono' => 'fa-broadcast-tower', 'clase' => 'radio'],
                 'Reportes'    => ['url' => '/modules/reportes.php',  'icono' => 'fa-chart-bar',       'clase' => 'reportes'],
                 'Servidores'  => ['url' => '/modules/servidores.php','icono' => 'fa-hands-helping',   'clase' => 'servidores'],
                 'Usuarios'    => ['url' => '/modules/usuarios.php',  'icono' => 'fa-users',           'clase' => 'usuarios'],
