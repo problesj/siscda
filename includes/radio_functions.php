@@ -185,9 +185,15 @@ class RadioFTP {
         if (!$con) {
             throw new Exception('No se pudo conectar con ' . RADIO_FTP_HOST);
         }
+        error_clear_last();
         if (!@ftp_login($con, RADIO_FTP_USER, RADIO_FTP_PASS)) {
+            $err = error_get_last();
+            $resp = $err ? preg_replace('/^ftp_login\(\):\s*/', '', $err['message']) : '';
             @ftp_close($con);
-            throw new Exception('Usuario o contraseña FTP incorrectos');
+            if (preg_match('/^(421|530 .*(too many|max|limit))/i', $resp) || stripos($resp, 'too many') !== false) {
+                throw new Exception('El servidor FTP rechazó la conexión por exceso de conexiones o bloqueo temporal: ' . $resp);
+            }
+            throw new Exception('El servidor FTP rechazó el inicio de sesión' . ($resp !== '' ? ': ' . $resp : ' (usuario o contraseña incorrectos)'));
         }
         if ($modo === 'activo') {
             ftp_pasv($con, false);
